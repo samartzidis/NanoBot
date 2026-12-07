@@ -207,7 +207,11 @@ Use this section instead of *Raspberry Pi OS Platform Preparation* when running 
 
 ## WiFi Setup Mode Preparation
 
-When NanoBot has had no network connection for 2 minutes (e.g. it was moved to a new place, or the WiFi password changed), it starts its own WiFi network named `NanoBot-XXXX` (the last 4 characters of its WiFi MAC address), turns its eyes magenta and says the network name and a 4-digit PIN. The WiFi password is that PIN typed twice (PIN `4821` -> password `48214821`). Join that network with a phone: the WiFi setup page opens by itself (otherwise browse to `http://10.42.0.1/wifi`), choose the network NanoBot should join and enter its password. NanoBot then switches networks and says its new address, or says that it could not connect and brings its setup network back. Saying the wake word or pressing the button while in setup mode repeats the network name and PIN. While in setup mode, NanoBot also retries its saved networks every 5 minutes, so it reconnects by itself when the usual network comes back. In setup mode only the setup page is reachable; the rest of the management web page is blocked.
+When NanoBot starts and has no network connection within about 20 seconds (e.g. it was moved to a new place, or the WiFi password changed), it starts its own open WiFi network named `NanoBot-XXXX` (the last 4 characters of its WiFi MAC address), turns its eyes magenta and says a 4-digit PIN twice. Join that network with a phone (it has no password): the WiFi setup page opens by itself (otherwise browse to `http://10.42.0.1/wifi`). Choose the network NanoBot should join, enter its password and NanoBot's PIN. NanoBot then switches networks and says "Connected" (its address is in the router's device list, or try `http://nanobot`), or says that it could not connect and brings its setup network back. Saying the wake word or pressing the button while in setup mode repeats the PIN; after 5 wrong PINs NanoBot makes a new one and says it.
+
+The setup network turns itself off after 5 minutes without use (no setup page open). NanoBot then keeps trying its saved networks; saying the wake word or pressing the button while it is still offline starts the setup network again. Only start-up is checked: if the network drops while NanoBot is running, it simply reconnects when the network is back, and does not start its setup network. To change networks, restart NanoBot (e.g. unplug and replug it). In setup mode only the setup page is reachable; the rest of the management web page is blocked.
+
+The setup network is open because the Orange Pi Zero 2W's WiFi chip cannot run a password-protected one. The PIN stops others nearby from changing NanoBot's network, but the WiFi password typed on the setup page crosses the air unencrypted, once, while NanoBot is set up.
 
 WiFi setup mode needs NetworkManager (the default on Raspberry Pi OS and Armbian) and runs only on the Raspberry Pi and the Orange Pi. It can be turned off and tuned in the *System* page (*WiFi Setup* group). To prepare the device:
 
@@ -217,7 +221,7 @@ WiFi setup mode needs NetworkManager (the default on Raspberry Pi OS and Armbian
     ```
     address=/#/10.42.0.1
     ```
-3. Only if neither `iptables` nor `nft` is installed (check with `command -v iptables nft`, as on the Armbian images): tell NetworkManager not to set up firewall rules for the setup network (it does not share an internet connection anyway). Create the file `/etc/NetworkManager/conf.d/98-nanobot-firewall.conf` with the content:
+3. Optional, only if neither `iptables` nor `nft` is installed (check with `command -v iptables nft`, as on the Armbian images): tell NetworkManager not to set up firewall rules for the setup network (it does not share an internet connection anyway). Without this the setup network still works; NetworkManager just logs `iptables: error executing command` warnings. Create the file `/etc/NetworkManager/conf.d/98-nanobot-firewall.conf` with the content:
     ```
     [main]
     firewall-backend=none

@@ -89,6 +89,11 @@ public class Program
                 
                 services.AddSingleton<IGpioDeviceService, GpioDeviceService>();
                 services.AddHostedService<IGpioDeviceService>(provider => provider.GetRequiredService<IGpioDeviceService>());
+
+                // WiFi setup mode (hotspot + captive portal); does nothing unless on a supported board with NetworkManager
+                services.AddSingleton<INetworkManagerClient, NmcliClient>();
+                services.AddSingleton<IWifiProvisioningService, WifiProvisioningService>();
+                services.AddHostedService<IWifiProvisioningService>(provider => provider.GetRequiredService<IWifiProvisioningService>());
                                
                 services
                     .AddControllers()
@@ -122,6 +127,9 @@ public class Program
 
                 webBuilder.Configure((ctx, app) =>
                 {
+                    // First: in WiFi setup mode, redirects to the setup page and blocks everything else
+                    app.UseMiddleware<WifiSetupPortalMiddleware>();
+
                     app.UseRouting();                    
                     app.UseDefaultFiles(); // Enable default files (e.g., index.html)
                     app.UseStaticFiles(); // Serve static files from wwwroot

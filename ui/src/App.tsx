@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { AppBar, Toolbar, Typography, Button, Container, Box } from '@mui/material';
 import logo from './assets/logo.png';
 import AgentsConfig from './pages/AgentsConfig';
@@ -7,6 +7,7 @@ import SystemConfig from './pages/SystemConfig';
 import MemoryConfig from './pages/MemoryConfig';
 import LogsConfig from './pages/LogsConfig';
 import ImageUpload from './pages/ImageUpload';
+import WifiSetup from './pages/WifiSetup';
 import SystemStatusCards from './components/SystemStatusCards';
 
 const logoBackgroundStyle: React.CSSProperties = {
@@ -29,6 +30,9 @@ const logoImageStyle: React.CSSProperties = {
 };
 
 const AppContent: React.FC = () => {
+  // The WiFi setup page is opened from the setup hotspot, where the other pages are blocked.
+  const wifiSetup = useLocation().pathname.toLowerCase() === '/wifi';
+
   return (
     <>
       <Box sx={{ position: 'relative', zIndex: 1, minHeight: '100vh' }}>
@@ -37,24 +41,28 @@ const AppContent: React.FC = () => {
             <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
               NanoBot
             </Typography>
-            <Button color="inherit" component={Link} to="/">
-              Home
-            </Button>
-            <Button color="inherit" component={Link} to="/system">
-              System
-            </Button>
-            <Button color="inherit" component={Link} to="/agents">
-              Agents
-            </Button>            
-            <Button color="inherit" component={Link} to="/memory">
-              Memory
-            </Button>
-            <Button color="inherit" component={Link} to="/image">
-              Picture
-            </Button>
-            <Button color="inherit" component={Link} to="/logs">
-              Logs
-            </Button>
+            {!wifiSetup && (
+              <>
+                <Button color="inherit" component={Link} to="/">
+                  Home
+                </Button>
+                <Button color="inherit" component={Link} to="/system">
+                  System
+                </Button>
+                <Button color="inherit" component={Link} to="/agents">
+                  Agents
+                </Button>            
+                <Button color="inherit" component={Link} to="/memory">
+                  Memory
+                </Button>
+                <Button color="inherit" component={Link} to="/image">
+                  Picture
+                </Button>
+                <Button color="inherit" component={Link} to="/logs">
+                  Logs
+                </Button>
+              </>
+            )}
           </Toolbar>
         </AppBar>
 
@@ -70,6 +78,7 @@ const AppContent: React.FC = () => {
             <Route path="/memory" element={<MemoryConfig />} />
             <Route path="/image" element={<ImageUpload />} />
             <Route path="/logs" element={<LogsConfig />} />
+            <Route path="/wifi" element={<WifiSetup />} />
           </Routes>
         </Container>
       </Box>

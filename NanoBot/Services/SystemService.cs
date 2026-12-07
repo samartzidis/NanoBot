@@ -26,6 +26,7 @@ public class SystemService : BackgroundService, ISystemService
     private readonly object _hangupCancellationTokenLock = new();
     private readonly IRealtimeAgentFactory _realtimeAgentFactory;
     private readonly ILocalTtsService _localTtsService;
+    private readonly IWifiProvisioningService _wifiProvisioningService;
     private RealtimeAgent _realtimeAgent;
     private DateTime? _realtimeAgentCreatedAt;
     private DateTime? _realtimeAgentLastUsedAt;
@@ -63,7 +64,8 @@ public class SystemService : BackgroundService, ISystemService
         IHostApplicationLifetime applicationLifetime,
         IRealtimeAgentFactory realtimeAgentFactory,
         ILocalTtsService localTtsService,
-        IUploadedImageStore imageStore)
+        IUploadedImageStore imageStore,
+        IWifiProvisioningService wifiProvisioningService)
     {
         _imageStore = imageStore;
         _logger = logger;
@@ -74,6 +76,7 @@ public class SystemService : BackgroundService, ISystemService
         _applicationLifetime = applicationLifetime;
         _realtimeAgentFactory = realtimeAgentFactory;
         _localTtsService = localTtsService;
+        _wifiProvisioningService = wifiProvisioningService;
 
         WireUpEventHandlers();
     }    
@@ -245,6 +248,11 @@ public class SystemService : BackgroundService, ISystemService
 
                     // Transient notification that we got out of wake word waiting
                     _bus.Publish<WakeWordDetectedEvent>(this);
+
+                    // No network: a conversation cannot work, so the wake word repeats the WiFi setup PIN
+                    // (or restarts the setup hotspot after it timed out) instead of failing with an error.
+                    if (await _wifiProvisioningService.HandleWakeWordAsync(cancellationToken))
+                        continue;
 
                     // Retrieve agent: match wake word, or first agent when wakeWord is null (hangup wake-up)
                     var appConfig = _appConfigMonitor.CurrentValue;

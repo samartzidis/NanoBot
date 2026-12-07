@@ -80,6 +80,17 @@ public class AppConfig
     [Range(0, 10000)]
     public int WakeWordSilenceSampleAmplitudeThreshold { get; set; } = 800;
 
+    [DisplayName("WiFi Setup Mode")]
+    [Description("On a Raspberry Pi / Orange Pi with NetworkManager: when there is no network connection after NanoBot starts, start the 'NanoBot-XXXX' WiFi hotspot so a phone can choose the network to join. Only start-up is checked; takes effect after a restart. Defaults to: 'true'.")]
+    [DefaultValue(true)]
+    public bool WifiSetupEnabled { get; set; } = true;
+
+    [DisplayName("WiFi Setup Offline Grace Seconds")]
+    [Description("Seconds after NanoBot starts to wait for a network connection before the WiFi setup hotspot starts. NetworkManager has already tried the saved networks by then, and a hotspot started too early turns itself off after 5 minutes unused. Defaults to: '10'.")]
+    [DefaultValue(10)]
+    [Range(10, 3600)]
+    public int WifiSetupOfflineGraceSeconds { get; set; } = 10;
+
     [DisplayName("Anker PowerConf S330 Driver")]
     [Description("Enable device driver for Anker PowerConf S330 speakerphone.")]
     public bool S330Enabled { get; set; }    

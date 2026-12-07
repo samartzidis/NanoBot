@@ -40,3 +40,6 @@ public class ConfigChangedEvent(object sender) : EventBase(sender);
 
 public class NightModeActivatedEvent(object sender) : EventBase(sender);
 public class NightModeDeactivatedEvent(object sender) : EventBase(sender);
+
+public class WifiSetupStartedEvent(object sender) : EventBase(sender);
+public class WifiSetupEndedEvent(object sender) : EventBase(sender);

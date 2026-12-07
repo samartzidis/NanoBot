@@ -18,7 +18,15 @@ const appUiSchema = {
                 { type: "Control", scope: "#/properties/NightModeEnabled" },
                 { type: "Control", scope: "#/properties/NightModeIdleTimeoutMinutes" },                
             ]
-      }
+      },
+        {
+            type: "Group",
+            label: "WiFi Setup",
+            elements: [
+                { type: "Control", scope: "#/properties/WifiSetupEnabled" },
+                { type: "Control", scope: "#/properties/WifiSetupOfflineGraceSeconds" },
+            ]
+        }
     ]
   };
 

@@ -50,7 +50,7 @@ public class NetworkController : ControllerBase
             WifiConnectStartResult.Started => Accepted(new { status = "connecting" }),
             WifiConnectStartResult.NotInSetupMode => Conflict(new { error = "NanoBot is not in WiFi setup mode." }),
             WifiConnectStartResult.Busy => Conflict(new { error = "A connection attempt is already in progress." }),
-            WifiConnectStartResult.WrongPin => StatusCode(StatusCodes.Status403Forbidden, new { error = "Wrong PIN. Say the wake word to hear it again." }),
+            WifiConnectStartResult.WrongPin => StatusCode(StatusCodes.Status403Forbidden, new { error = "Wrong PIN. Press NanoBot's button to hear it again." }),
             _ => StatusCode(StatusCodes.Status403Forbidden, new { error = "Too many wrong PINs. NanoBot is saying a new PIN." })
         };
     }

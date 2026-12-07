@@ -216,7 +216,7 @@ const WifiSetup: React.FC = () => {
         label="NanoBot's PIN"
         value={pin}
         onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-        helperText="The 4 digits NanoBot says. Say the wake word or press its button to hear them again."
+        helperText="The 4 digits NanoBot says. Press its button to hear them again."
         slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off' } }}
       />
 

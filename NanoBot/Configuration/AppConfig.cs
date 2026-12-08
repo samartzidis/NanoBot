@@ -93,7 +93,11 @@ public class AppConfig
 
     [DisplayName("Anker PowerConf S330 Driver")]
     [Description("Enable device driver for Anker PowerConf S330 speakerphone.")]
-    public bool S330Enabled { get; set; }    
+    public bool S330Enabled { get; set; }
+
+    [DisplayName("RayBit Speakerphone Driver")]
+    [Description("Enable device driver for the RayBit USB speakerphone (volume up/down buttons).")]
+    public bool RayBitEnabled { get; set; }
 
     public List<AgentConfig> Agents { get; set; } = [ ];
 

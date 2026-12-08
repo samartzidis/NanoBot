@@ -41,7 +41,7 @@ public interface IWifiProvisioningService : IHostedService
     /// Checks the spoken PIN and starts joining a network in the background (the hotspot goes down, so
     /// the caller's phone loses its connection).
     /// </summary>
-    WifiConnectStartResult TryStartConnect(string ssid, string password, bool hidden, string pin);
+    WifiConnectStartResult TryStartConnect(string ssid, string password, string pin);
 
     /// <summary>Records a request to the setup hotspot's web server, which keeps the hotspot up.</summary>
     void NotePortalActivity();
@@ -52,6 +52,13 @@ public interface IWifiProvisioningService : IHostedService
     /// the wake word (no conversation should start).
     /// </summary>
     Task<bool> HandleWakeWordAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Completes once start-up has settled the network: true when the device had no network and the setup
+    /// hotspot started (its announcement already spoken), false when it is online, setup mode is not
+    /// available, or the hotspot could not start.
+    /// </summary>
+    Task<bool> StartupCheck { get; }
 }
 
 /// <summary>
@@ -71,6 +78,9 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
+    // Longest wait for NetworkManager to finish joining the saved networks at boot (nm-online's default).
+    public static readonly TimeSpan NetworkManagerStartupTimeout = TimeSpan.FromSeconds(60);
+
     // The open hotspot goes down after this long without setup page requests or wake words.
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
 
@@ -79,6 +89,13 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
     // Pause between the two readings of the PIN, so they don't run together into 8 digits.
     private static readonly TimeSpan PinRepeatPause = TimeSpan.FromSeconds(1.5);
+
+    // Said before the PIN when setup mode starts at start-up, in place of "I'm ready".
+    private const string StartupSetupIntroIpa = "plˈiːz sˈɛt ˌʌp nˈɛtwɜːk"; // Please set up network
+
+    private const string ConnectedIpa = "kənˈɛktɪd"; // Connected
+
+    private const string ConnectionFailedIpa = "kənˈɛkʃən fˈeɪld"; // Connection failed
 
     private readonly ILogger<WifiProvisioningService> _logger;
     private readonly INetworkManagerClient _networkManager;
@@ -106,6 +123,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
     private long _lastActivityTicks;
     private DateTime? _offlineSince;
     private CancellationToken _stoppingToken;
+    private readonly TaskCompletionSource<bool> _startupCheck = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public WifiProvisioningService(
         ILogger<WifiProvisioningService> logger,
@@ -126,12 +144,26 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
     public string SetupSsid => _isSetupMode ? _setupSsid : null;
     public string LastError => _lastError;
     public IReadOnlyList<WifiNetwork> CachedNetworks => _networks;
+    public Task<bool> StartupCheck => _startupCheck.Task;
 
     public void NotePortalActivity() => Interlocked.Exchange(ref _lastActivityTicks, DateTime.UtcNow.Ticks);
 
     private bool IsIdle => DateTime.UtcNow - new DateTime(Interlocked.Read(ref _lastActivityTicks), DateTimeKind.Utc) > IdleTimeout;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await RunAsync(stoppingToken);
+        }
+        finally
+        {
+            // Whatever ended the service, start-up must not wait for it.
+            _startupCheck.TrySetResult(false);
+        }
+    }
+
+    private async Task RunAsync(CancellationToken stoppingToken)
     {
         if (!PlatformUtil.IsSupportedBoard())
         {
@@ -169,13 +201,18 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
             await _networkManager.DeleteCandidateAsync(stoppingToken);
         }
 
+        // NanoBot may start before NetworkManager has finished joining a saved network (the service
+        // file's network-online.target only waits when NetworkManager-wait-online is enabled); a slow
+        // join must not be taken for no network, since the hotspot would take the radio away from it.
+        await WaitForNetworkManagerStartupAsync(stoppingToken);
+
         try
         {
             while (!stoppingToken.IsCancellationRequested)
             {
+                // The first check is immediate, so start-up learns early that the device is online.
                 try
                 {
-                    await Task.Delay(PollInterval, stoppingToken);
                     if (await TickAsync(stoppingToken))
                     {
                         _logger.LogInformation("Network connection is up; WiFi setup mode stays off until NanoBot restarts.");
@@ -189,6 +226,15 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, $"WiFi setup check failed: {ex.Message}");
+                }
+
+                try
+                {
+                    await Task.Delay(PollInterval, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
                 }
             }
         }
@@ -210,9 +256,37 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
         }
     }
 
+    private async Task WaitForNetworkManagerStartupAsync(CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow + NetworkManagerStartupTimeout;
+        var waiting = false;
+        while (!await _networkManager.IsStartupCompleteAsync(cancellationToken))
+        {
+            if (DateTime.UtcNow >= deadline)
+            {
+                _logger.LogWarning($"NetworkManager is still starting after {NetworkManagerStartupTimeout.TotalSeconds.ToString("0")} s; checking the network anyway.");
+                return;
+            }
+
+            if (!waiting)
+            {
+                _logger.LogInformation("Waiting for NetworkManager to finish connecting at start-up.");
+                waiting = true;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        }
+
+        if (waiting)
+            _logger.LogInformation("NetworkManager has finished connecting at start-up.");
+    }
+
     // Returns true once the device is online; from then on the service stops watching.
     private async Task<bool> TickAsync(CancellationToken cancellationToken)
     {
+        // The first setup mode since start-up replaces "I'm ready", so it says why nothing else works.
+        var atStartup = !_startupCheck.Task.IsCompleted;
+
         using (await _lock.LockAsync())
         {
             if (_isConnecting)
@@ -233,7 +307,10 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
             // With the hotspot down, NetworkManager retries the saved networks by itself.
             if (await _networkManager.IsOnlineAsync(cancellationToken))
+            {
+                _startupCheck.TrySetResult(false);
                 return true;
+            }
 
             // After a timeout only the wake word starts the hotspot again.
             if (_isSetupTimedOut)
@@ -245,11 +322,17 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
             _logger.LogWarning($"No network connection after {_appConfigMonitor.CurrentValue.WifiSetupOfflineGraceSeconds} s; starting the WiFi setup hotspot {_setupSsid}.");
             if (!await EnterSetupModeAsync(cancellationToken))
+            {
+                // No hotspot to point to: start-up carries on as normal (retries announce just the PIN).
+                _startupCheck.TrySetResult(false);
                 return false;
+            }
         }
 
-        // Speak outside the lock: the announcement takes several seconds.
-        await AnnounceSetupAsync(cancellationToken);
+        // Speak outside the lock: the announcement takes several seconds. Start-up waits for it, so
+        // the wake word engine is not listening while the PIN is said.
+        await AnnounceSetupAsync(cancellationToken, introIpa: atStartup ? StartupSetupIntroIpa : null);
+        _startupCheck.TrySetResult(true);
         return false;
     }
 
@@ -333,7 +416,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
             _bus.Publish<WifiSetupEndedEvent>(this);
     }
 
-    public WifiConnectStartResult TryStartConnect(string ssid, string password, bool hidden, string pin)
+    public WifiConnectStartResult TryStartConnect(string ssid, string password, string pin)
     {
         lock (_connectStartLock)
         {
@@ -359,7 +442,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
         }
 
         _lastError = null;
-        _ = Task.Run(() => ConnectAsync(ssid, password, hidden));
+        _ = Task.Run(() => ConnectAsync(ssid, password));
         return WifiConnectStartResult.Started;
     }
 
@@ -370,10 +453,10 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
             && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(pin.Trim()), Encoding.ASCII.GetBytes(expected));
     }
 
-    private async Task ConnectAsync(string ssid, string password, bool hidden)
+    private async Task ConnectAsync(string ssid, string password)
     {
         var cancellationToken = _stoppingToken;
-        string announcement;
+        var connected = false;
 
         try
         {
@@ -384,19 +467,18 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
                 _logger.LogInformation($"WiFi setup: connecting to '{ssid}'.");
                 await _networkManager.StopHotspotAsync(cancellationToken);
 
-                var error = await _networkManager.ConnectAsync(_device, ssid, password, hidden, cancellationToken);
+                var error = await _networkManager.ConnectAsync(_device, ssid, password, cancellationToken);
                 if (error == null)
                 {
                     var address = await _networkManager.GetIpv4Async(_device, cancellationToken);
                     _logger.LogInformation($"WiFi setup: connected to '{ssid}', address {address}.");
                     ExitSetupMode();
-                    announcement = "Connected.";
+                    connected = true;
                 }
                 else
                 {
                     _logger.LogWarning($"WiFi setup: could not connect to '{ssid}': {error}");
                     _lastError = $"Could not connect to {ssid}: {error}";
-                    announcement = $"Could not connect to {ssid}.";
                     await RestoreHotspotAsync(cancellationToken);
                 }
             }
@@ -409,7 +491,6 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
         {
             _logger.LogError(ex, $"WiFi setup: connecting to '{ssid}' failed: {ex.Message}");
             _lastError = $"Could not connect to {ssid}: {ex.Message}";
-            announcement = $"Could not connect to {ssid}.";
 
             using (await _lock.LockAsync())
                 await RestoreHotspotAsync(cancellationToken);
@@ -419,7 +500,8 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
             _isConnecting = false;
         }
 
-        await SpeakAsync(announcement, cancellationToken);
+        // After a failure the hotspot is back, and the setup page shows which network failed and why (LastError).
+        await SpeakIpaAsync(connected ? ConnectedIpa : ConnectionFailedIpa, cancellationToken);
     }
 
     // After a failed attempt: the hotspot comes back (same PIN), and its idle timer starts over.
@@ -431,11 +513,24 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
             ExitSetupMode();
     }
 
-    private async Task AnnounceSetupAsync(CancellationToken cancellationToken)
+    private async Task AnnounceSetupAsync(CancellationToken cancellationToken, string introIpa = null)
     {
         var pin = _pin;
         if (!_isSetupMode || pin == null)
             return;
+
+        if (introIpa != null)
+        {
+            await SpeakIpaAsync(introIpa, cancellationToken);
+            try
+            {
+                await Task.Delay(PinRepeatPause, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
 
         // Just the digits, each its own sentence: espeak's pause after a full stop keeps them apart,
         // and anything longer is hard to make out. Said twice, with a pause in between.
@@ -452,11 +547,17 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
         await SpeakAsync(digits, cancellationToken);
     }
 
-    private async Task SpeakAsync(string text, CancellationToken cancellationToken)
+    private Task SpeakAsync(string text, CancellationToken cancellationToken) =>
+        SpeakSafelyAsync(() => _localTtsService.SpeakAsync(text, maxLength: 300, cancellationToken: cancellationToken));
+
+    private Task SpeakIpaAsync(string ipa, CancellationToken cancellationToken) =>
+        SpeakSafelyAsync(() => _localTtsService.SpeakIpaAsync(ipa, cancellationToken));
+
+    private async Task SpeakSafelyAsync(Func<Task> speak)
     {
         try
         {
-            await _localTtsService.SpeakAsync(text, maxLength: 300, cancellationToken: cancellationToken);
+            await speak();
         }
         catch (OperationCanceledException)
         {

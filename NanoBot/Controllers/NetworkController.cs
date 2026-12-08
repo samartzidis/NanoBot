@@ -17,7 +17,7 @@ public class NetworkController : ControllerBase
         _wifiProvisioningService = wifiProvisioningService;
     }
 
-    public sealed record ConnectRequest(string Ssid, string Password, bool Hidden, string Pin);
+    public sealed record ConnectRequest(string Ssid, string Password, string Pin);
 
     [HttpGet("Status")]
     public IActionResult Status() => Ok(new
@@ -45,7 +45,7 @@ public class NetworkController : ControllerBase
         if (password.Length > 0 && (password.Length < 8 || password.Length > 63 || password.Any(char.IsControl)))
             return BadRequest(new { error = "A WiFi password must be 8 to 63 characters long." });
 
-        return _wifiProvisioningService.TryStartConnect(ssid, password, request?.Hidden ?? false, request?.Pin) switch
+        return _wifiProvisioningService.TryStartConnect(ssid, password, request?.Pin) switch
         {
             WifiConnectStartResult.Started => Accepted(new { status = "connecting" }),
             WifiConnectStartResult.NotInSetupMode => Conflict(new { error = "NanoBot is not in WiFi setup mode." }),

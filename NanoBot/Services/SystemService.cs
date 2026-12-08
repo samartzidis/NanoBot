@@ -228,7 +228,10 @@ public class SystemService : BackgroundService, ISystemService
 
         return Task.Run(async () =>
         {
-            await _localTtsService.SpeakIpaAsync("aɪɐm ɹˈɛdi"); //I am ready
+            // Without a network a conversation cannot work: WiFi setup then says "Please set up network"
+            // and the PIN instead of "I'm ready".
+            if (!await WaitForWifiStartupCheckAsync(cancellationToken))
+                await _localTtsService.SpeakIpaAsync("aɪɐm ɹˈɛdi"); //I am ready
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -350,6 +353,28 @@ public class SystemService : BackgroundService, ISystemService
                 }
             }
         }, cancellationToken);
+    }
+
+    // Returns true when start-up went into WiFi setup mode. The wait is capped, so a stuck network
+    // check never leaves NanoBot silent and deaf: the wait for NetworkManager to finish connecting,
+    // the grace period, plus time for the scan, the hotspot to come up and the PIN announcement.
+    private async Task<bool> WaitForWifiStartupCheckAsync(CancellationToken cancellationToken)
+    {
+        var timeout = WifiProvisioningService.NetworkManagerStartupTimeout
+            + TimeSpan.FromSeconds(_appConfigMonitor.CurrentValue.WifiSetupOfflineGraceSeconds + 90);
+        try
+        {
+            return await _wifiProvisioningService.StartupCheck.WaitAsync(timeout, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            _logger.LogWarning($"WiFi setup start-up check did not finish within {timeout.TotalSeconds.ToString("0")} s; carrying on.");
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     public async Task<string> WaitForWakeWord(CancellationToken cancellationToken)

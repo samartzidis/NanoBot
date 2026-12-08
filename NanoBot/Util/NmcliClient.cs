@@ -16,6 +16,12 @@ public interface INetworkManagerClient
 {
     Task<bool> IsRunningAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// False while NetworkManager is still bringing up its saved connections after it started (what
+    /// NetworkManager-wait-online waits for); true once it is done, whether or not they connected.
+    /// </summary>
+    Task<bool> IsStartupCompleteAsync(CancellationToken cancellationToken);
+
     /// <summary>The first WiFi device (e.g. wlan0), or null if there is none.</summary>
     Task<string> GetWifiDeviceAsync(CancellationToken cancellationToken);
 
@@ -42,7 +48,7 @@ public interface INetworkManagerClient
     /// Joins a network through a temporary profile, so a mistyped password never touches an existing,
     /// working profile for the same network. Returns null on success, otherwise the error text.
     /// </summary>
-    Task<string> ConnectAsync(string device, string ssid, string password, bool hidden, CancellationToken cancellationToken);
+    Task<string> ConnectAsync(string device, string ssid, string password, CancellationToken cancellationToken);
 
     /// <summary>The device's IPv4 address without prefix length, or null.</summary>
     Task<string> GetIpv4Async(string device, CancellationToken cancellationToken);
@@ -93,6 +99,13 @@ public sealed class NmcliClient : INetworkManagerClient
         {
             return false; // nmcli not installed
         }
+    }
+
+    public async Task<bool> IsStartupCompleteAsync(CancellationToken cancellationToken)
+    {
+        // A failed query must not hold start-up back, so only an explicit "starting" means not done.
+        var result = await RunAsync(false, QueryTimeout, cancellationToken, "-t", "-f", "STARTUP", "general");
+        return !result.Success || result.Output != "starting";
     }
 
     public async Task<string> GetWifiDeviceAsync(CancellationToken cancellationToken)
@@ -171,7 +184,7 @@ public sealed class NmcliClient : INetworkManagerClient
         await RunAsync(true, ChangeTimeout, cancellationToken, "connection", "delete", CandidateProfile);
     }
 
-    public async Task<string> ConnectAsync(string device, string ssid, string password, bool hidden, CancellationToken cancellationToken)
+    public async Task<string> ConnectAsync(string device, string ssid, string password, CancellationToken cancellationToken)
     {
         await DeleteCandidateAsync(cancellationToken);
 
@@ -179,8 +192,6 @@ public sealed class NmcliClient : INetworkManagerClient
         {
             "connection", "add", "type", "wifi", "ifname", device, "con-name", CandidateProfile, "ssid", ssid
         };
-        if (hidden)
-            args.AddRange(["802-11-wireless.hidden", "yes"]);
         if (!string.IsNullOrEmpty(password))
             args.AddRange(["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password]);
 

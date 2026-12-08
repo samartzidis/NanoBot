@@ -3,9 +3,7 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   CircularProgress,
-  FormControlLabel,
   List,
   ListItemButton,
   ListItemText,
@@ -60,10 +58,6 @@ const WifiSetup: React.FC = () => {
   const [status, setStatus] = useState<WifiStatus | null>(null);
   const [networks, setNetworks] = useState<WifiNetwork[]>([]);
   const [selected, setSelected] = useState<WifiNetwork | null>(null);
-  const [otherNetwork, setOtherNetwork] = useState(false);
-  const [manualSsid, setManualSsid] = useState('');
-  const [manualSecured, setManualSecured] = useState(true);
-  const [hidden, setHidden] = useState(false);
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -97,15 +91,14 @@ const WifiSetup: React.FC = () => {
     }
   }, [submitted, status]);
 
-  const ssid = otherNetwork ? manualSsid.trim() : selected?.ssid ?? '';
-  const needsPassword = otherNetwork ? manualSecured : selected?.secured ?? false;
+  const ssid = selected?.ssid ?? '';
+  const needsPassword = selected?.secured ?? false;
   const passwordValid = !needsPassword || (password.length >= 8 && password.length <= 63);
   const pinValid = /^\d{4}$/.test(pin);
   const canConnect = ssid.length > 0 && passwordValid && pinValid && !busy;
 
-  const choose = (network: WifiNetwork | null) => {
+  const choose = (network: WifiNetwork) => {
     setSelected(network);
-    setOtherNetwork(network === null);
     setPassword('');
     setError(null);
   };
@@ -117,7 +110,7 @@ const WifiSetup: React.FC = () => {
       const response = await fetch(`${apiBaseUrl}/api/Network/Connect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ssid, password: needsPassword ? password : '', hidden: otherNetwork && hidden, pin }),
+        body: JSON.stringify({ ssid, password: needsPassword ? password : '', pin }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
@@ -146,7 +139,7 @@ const WifiSetup: React.FC = () => {
         <Typography variant="h5">Connecting to {ssid}…</Typography>
         <Alert severity="info">
           NanoBot is switching networks, so your phone will now disconnect from {status?.ssid ?? 'the NanoBot hotspot'}.
-          When NanoBot has connected, it will say "Connected". If it says it could not connect, join{' '}
+          When NanoBot has connected, it will say "Connected". If it says "Connection failed", join{' '}
           {status?.ssid ?? 'the NanoBot hotspot'} again and this page will show what went wrong.
         </Alert>
         <Box sx={{ display: 'flex', justifyContent: 'center' }}>
@@ -171,34 +164,15 @@ const WifiSetup: React.FC = () => {
         sx={{ border: 1, borderColor: 'divider', borderRadius: 1, maxHeight: 'min(20vh, 160px)', overflowY: 'auto', py: 0 }}
       >
         {networks.length === 0 && (
-          <ListItemText sx={{ px: 2, py: 1 }} secondary="No networks found. Use 'Other network' to type the name." />
+          <ListItemText sx={{ px: 2, py: 1 }} secondary="No networks found. Move NanoBot closer to the router and restart it." />
         )}
         {networks.map(n => (
-          <ListItemButton key={n.ssid} selected={!otherNetwork && selected?.ssid === n.ssid} onClick={() => choose(n)}>
+          <ListItemButton key={n.ssid} selected={selected?.ssid === n.ssid} onClick={() => choose(n)}>
             <ListItemText primary={n.ssid} />
             <SignalIcon signal={n.signal} secured={n.secured} />
           </ListItemButton>
         ))}
       </List>
-      <List dense sx={{ border: 1, borderColor: 'divider', borderRadius: 1, py: 0 }}>
-        <ListItemButton selected={otherNetwork} onClick={() => choose(null)}>
-          <ListItemText primary="Other network…" secondary="Type the network name" />
-        </ListItemButton>
-      </List>
-
-      {otherNetwork && (
-        <>
-          <TextField label="Network name" value={manualSsid} onChange={e => setManualSsid(e.target.value)} autoComplete="off" />
-          <FormControlLabel
-            control={<Checkbox checked={manualSecured} onChange={e => setManualSecured(e.target.checked)} />}
-            label="The network has a password"
-          />
-          <FormControlLabel
-            control={<Checkbox checked={hidden} onChange={e => setHidden(e.target.checked)} />}
-            label="Hidden network"
-          />
-        </>
-      )}
 
       {needsPassword && ssid && (
         <TextField

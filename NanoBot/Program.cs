@@ -182,11 +182,7 @@ public class Program
         await host.StartAsync();
 
         // Show version at startup
-        var entryAssembly = Assembly.GetEntryAssembly();
-        var version = entryAssembly?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            ?? entryAssembly?.GetName().Version?.ToString()
-            ?? "unknown";
-        logger.LogInformation("NanoBot {Version}", version);
+        logger.LogInformation("NanoBot {Version}", AppVersion.Full);
 
         // Show Kestrel endpoint info
         var serverAddressesFeature = host.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>().Features.Get<IServerAddressesFeature>();

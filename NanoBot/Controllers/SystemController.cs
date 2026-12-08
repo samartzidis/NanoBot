@@ -1,5 +1,6 @@
 using NanoBot.Configuration;
 using NanoBot.Services;
+using NanoBot.Util;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -23,6 +24,10 @@ public class SystemController : ControllerBase
         _appConfig = appConfig.Value;
         _systemInfoService = systemInfoService;
     }
+
+    // Also reachable in WiFi setup mode (see WifiSetupPortalMiddleware), for the version in the page header.
+    [HttpGet("Version")]
+    public IActionResult Version() => Ok(new { version = AppVersion.Short });
 
     [HttpGet("GetStatus")]
     public async Task<IActionResult> GetStatus(CancellationToken cancellationToken)

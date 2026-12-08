@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { AppBar, Toolbar, Typography, Button, Container, Box } from '@mui/material';
 import logo from './assets/logo.png';
@@ -9,6 +9,7 @@ import LogsConfig from './pages/LogsConfig';
 import ImageUpload from './pages/ImageUpload';
 import WifiSetup from './pages/WifiSetup';
 import SystemStatusCards from './components/SystemStatusCards';
+import { apiBaseUrl } from './config';
 
 const logoBackgroundStyle: React.CSSProperties = {
   position: 'fixed',
@@ -32,6 +33,14 @@ const logoImageStyle: React.CSSProperties = {
 const AppContent: React.FC = () => {
   // The WiFi setup page is opened from the setup hotspot, where the other pages are blocked.
   const wifiSetup = useLocation().pathname.toLowerCase() === '/wifi';
+  const [version, setVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`${apiBaseUrl}/api/System/Version`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(body => setVersion(body?.version ?? null))
+      .catch(() => setVersion(null));
+  }, []);
 
   return (
     <>
@@ -40,6 +49,11 @@ const AppContent: React.FC = () => {
           <Toolbar sx={{ flexWrap: 'wrap' }}>
             <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
               NanoBot
+              {version && (
+                <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.7 }}>
+                  v{version}
+                </Typography>
+              )}
             </Typography>
             {!wifiSetup && (
               <>

@@ -49,7 +49,9 @@ public class WifiSetupPortalMiddleware
             return;
         }
 
-        if (path.StartsWith("/api/Network/", StringComparison.OrdinalIgnoreCase))
+        // The setup API, and the version shown in the page header (nothing sensitive).
+        if (path.StartsWith("/api/Network/", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/api/System/Version", StringComparison.OrdinalIgnoreCase))
         {
             await _next(context);
             return;

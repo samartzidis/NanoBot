@@ -3,17 +3,15 @@ const appUiSchema = {
     elements: [
         {
             type: "Group",
-            label: "General",
+            label: "Settings",
             elements: [                      
                 { type: "Control", scope: "#/properties/OpenAiApiKey" },
                 { type: "Control", scope: "#/properties/FirecrawlApiKey" },
                 { type: "Control", scope: "#/properties/OpenAiModel" },
                 { type: "Control", scope: "#/properties/PowerOpenAiModel" },
-                { type: "Control", scope: "#/properties/SessionTimeoutMinutes" },
                 { type: "Control", scope: "#/properties/ConversationInactivityTimeoutSeconds" },
                 { type: "Control", scope: "#/properties/MemoryServiceMaxMemories" },                
                 { type: "Control", scope: "#/properties/PlaybackVolume" },
-                { type: "Control", scope: "#/properties/WakeWordSilenceSampleAmplitudeThreshold" },
                 { type: "Control", scope: "#/properties/S330Enabled" },
                 { type: "Control", scope: "#/properties/RayBitEnabled" },
                 { type: "Control", scope: "#/properties/NightModeEnabled" },

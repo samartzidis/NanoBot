@@ -43,3 +43,5 @@ public class NightModeDeactivatedEvent(object sender) : EventBase(sender);
 
 public class WifiSetupStartedEvent(object sender) : EventBase(sender);
 public class WifiSetupEndedEvent(object sender) : EventBase(sender);
+public class SoftwareUpdateStartedEvent(object sender) : EventBase(sender);
+public class SoftwareUpdateEndedEvent(object sender) : EventBase(sender);

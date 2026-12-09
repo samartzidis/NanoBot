@@ -8,6 +8,7 @@ import { createAjv } from '@jsonforms/core';
 import appUiSchema from '../appUiSchema';
 import { apiBaseUrl } from '../config';
 import FileUploadDownloadRenderer from '../components/FileUploadDownloadRenderer';
+import SoftwareUpdateCard from '../components/SoftwareUpdateCard';
 
 const SystemConfig: React.FC = () => {
   const [schema, setSchema] = useState<JsonSchema | null>(null);
@@ -120,7 +121,8 @@ const SystemConfig: React.FC = () => {
   return (
     <Container>
       <CssBaseline />
-      <h1 className="mb-4">System Configuration</h1>
+      <h1 className="mb-4">System</h1>
+      <SoftwareUpdateCard />
       <JsonForms
         schema={schema}
         uischema={uischema}

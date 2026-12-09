@@ -97,6 +97,9 @@ public class Program
                 services.AddSingleton<INetworkManagerClient, NmcliClient>();
                 services.AddSingleton<IWifiProvisioningService, WifiProvisioningService>();
                 services.AddHostedService<IWifiProvisioningService>(provider => provider.GetRequiredService<IWifiProvisioningService>());
+
+                // Software updates from the GitHub releases, started from the web page
+                services.AddSingleton<ISoftwareUpdateService, SoftwareUpdateService>();
                                
                 services
                     .AddControllers()

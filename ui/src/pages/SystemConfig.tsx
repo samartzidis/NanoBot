@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { JsonForms } from '@jsonforms/react';
 import { materialRenderers, materialCells } from '@jsonforms/material-renderers';
-import { CssBaseline, Container, Button, Stack, Box, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
+import { CssBaseline, Container, Button, Stack, Card, CardHeader, CardContent, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
 import { JsonSchema, UISchemaElement, JsonFormsRendererRegistryEntry, RankedTester } from '@jsonforms/core';
 import { createAjv } from '@jsonforms/core';
 
@@ -9,6 +9,7 @@ import appUiSchema from '../appUiSchema';
 import { apiBaseUrl } from '../config';
 import FileUploadDownloadRenderer from '../components/FileUploadDownloadRenderer';
 import SoftwareUpdateCard from '../components/SoftwareUpdateCard';
+import MaintenanceCard from '../components/MaintenanceCard';
 
 const SystemConfig: React.FC = () => {
   const [schema, setSchema] = useState<JsonSchema | null>(null);
@@ -123,38 +124,42 @@ const SystemConfig: React.FC = () => {
       <CssBaseline />
       <h1 className="mb-4">System</h1>
       <SoftwareUpdateCard />
-      <JsonForms
-        schema={schema}
-        uischema={uischema}
-        data={data}
-        renderers={customRenderers}
-        cells={materialCells}
-        onChange={({ data, errors = [] }) => {
-          setData(data);
-          setIsValid(errors.length === 0);
-        }}
-        ajv={handleDefaultsAjv}
-      />
-      <Stack direction="row" spacing={2} sx={{ mt: 3, justifyContent: 'space-between', mb: 3 }}>
-        <Box>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={saveSettings}
-            disabled={!isValid || !isJsonValid}
-          >
-            Save
-          </Button>
-          <Button
-            variant="outlined"
-            color="secondary"
-            onClick={handleDeleteClick}
-            sx={{ ml: 2 }}
-          >
-            Reset to Defaults
-          </Button>
-        </Box>        
-      </Stack>
+      <MaintenanceCard />
+      {/* Same card structure as the Software Update and Maintenance cards above it */}
+      <Card sx={{ width: '100%', mb: 3 }}>
+        <CardHeader title="Settings" />
+        <CardContent>
+          <JsonForms
+            schema={schema}
+            uischema={uischema}
+            data={data}
+            renderers={customRenderers}
+            cells={materialCells}
+            onChange={({ data, errors = [] }) => {
+              setData(data);
+              setIsValid(errors.length === 0);
+            }}
+            ajv={handleDefaultsAjv}
+          />
+          <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={saveSettings}
+              disabled={!isValid || !isJsonValid}
+            >
+              Save
+            </Button>
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={handleDeleteClick}
+            >
+              Reset to Defaults
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
 
       <Dialog
         open={openDialog}

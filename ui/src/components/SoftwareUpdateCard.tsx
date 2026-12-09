@@ -51,11 +51,12 @@ const SoftwareUpdateCard: React.FC = () => {
   const [restartDone, setRestartDone] = useState(false);
   const restartStartedAt = useRef<number>(0);
 
-  const check = useCallback(async (force: boolean) => {
+  // Asks GitHub for the latest release; only when the button is pressed.
+  const check = useCallback(async () => {
     setChecking(true);
     setRequestError(null);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/Update/Check?force=${force}`, { method: 'POST' });
+      const response = await fetch(`${apiBaseUrl}/api/Update/Check?force=true`, { method: 'POST' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       setStatus(await response.json());
     } catch (e) {
@@ -65,9 +66,17 @@ const SoftwareUpdateCard: React.FC = () => {
     }
   }, []);
 
+  // On page load only NanoBot's own status (installed version, an earlier check's result, an update in
+  // progress); this does not contact GitHub.
   useEffect(() => {
-    check(false);
-  }, [check]);
+    fetch(`${apiBaseUrl}/api/Update/Status`)
+      .then(response => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then(setStatus)
+      .catch(e => setRequestError(`Could not read the update status: ${(e as Error).message}`));
+  }, []);
 
   // Once installing (also when the page is opened mid-install), NanoBot goes away and comes back.
   useEffect(() => {
@@ -181,6 +190,10 @@ const SoftwareUpdateCard: React.FC = () => {
                   value={status.totalBytes > 0 ? (100 * status.downloadedBytes) / status.totalBytes : undefined}
                 />
               </Box>
+            ) : status.lastChecked == null ? (
+              <Typography color="text.secondary" sx={{ mt: 1 }}>
+                Press Check for updates to look for a new release.
+              </Typography>
             ) : latest == null ? (
               <Typography color="text.secondary" sx={{ mt: 1 }}>
                 {status.checkError ? 'Could not check for updates.' : 'No releases have been published yet.'}
@@ -227,8 +240,8 @@ const SoftwareUpdateCard: React.FC = () => {
                 Install v{latest.version}
               </Button>
             )}
-            <Button variant="outlined" onClick={() => check(true)} disabled={checking}>
-              {checking ? 'Checking…' : 'Check again'}
+            <Button variant="outlined" onClick={check} disabled={checking || !status}>
+              {checking ? 'Checking…' : status?.lastChecked ? 'Check again' : 'Check for updates'}
             </Button>
           </Box>
         )}

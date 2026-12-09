@@ -14,20 +14,32 @@ public class SystemController : ControllerBase
     private readonly ILogger<SystemController> _logger;
     private readonly AppConfig _appConfig;
     private readonly ISystemInfoService _systemInfoService;
+    private readonly IServiceRestartService _serviceRestartService;
 
     public SystemController(ILogger<SystemController> logger,
         IOptions<AppConfig> appConfig,
-        ISystemInfoService systemInfoService
+        ISystemInfoService systemInfoService,
+        IServiceRestartService serviceRestartService
         )
     {
         _logger = logger;
         _appConfig = appConfig.Value;
         _systemInfoService = systemInfoService;
+        _serviceRestartService = serviceRestartService;
     }
 
     // Also reachable in WiFi setup mode (see WifiSetupPortalMiddleware), for the version in the page header.
     [HttpGet("Version")]
     public IActionResult Version() => Ok(new { version = AppVersion.Short });
+
+    /// <summary>Whether NanoBot can restart its own service, and an id that changes with every start.</summary>
+    [HttpGet("Service")]
+    public IActionResult Service() => Ok(_serviceRestartService.GetInfo());
+
+    /// <summary>Restarts NanoBot's systemd service (Linux, running as a service as root).</summary>
+    [HttpPost("Restart")]
+    public IActionResult Restart() =>
+        _serviceRestartService.TryRestart(out var error) ? Accepted() : Conflict(new { error });
 
     [HttpGet("GetStatus")]
     public async Task<IActionResult> GetStatus(CancellationToken cancellationToken)

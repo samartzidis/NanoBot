@@ -288,33 +288,13 @@ public class SoftwareUpdateService : ISoftwareUpdateService
         if (Environment.UserName != "root")
             return "NanoBot must run as root to update itself.";
 
-        _serviceUnit = FindOwnServiceUnit();
+        _serviceUnit = SystemdUtil.OwnServiceUnit;
         if (_serviceUnit == null)
             return "NanoBot is not running as a systemd service, so it cannot restart itself after an update.";
 
         if (!File.Exists(SystemdRunPath))
             return $"{SystemdRunPath} was not found.";
 
-        return null;
-    }
-
-    // The systemd service NanoBot runs in, e.g. "NanoBot.service", from its own cgroup ("0::/system.slice/NanoBot.service").
-    private string FindOwnServiceUnit()
-    {
-        try
-        {
-            foreach (var line in File.ReadLines("/proc/self/cgroup"))
-            {
-                var path = line[(line.LastIndexOf(':') + 1)..];
-                var unit = path[(path.LastIndexOf('/') + 1)..];
-                if (unit.EndsWith(".service", StringComparison.Ordinal) && Regex.IsMatch(unit, @"^[A-Za-z0-9@._\-]+$"))
-                    return unit;
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogDebug(ex, "Could not read /proc/self/cgroup.");
-        }
         return null;
     }
 

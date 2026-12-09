@@ -269,11 +269,13 @@ NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outpu
 
 Always run NanoBot as `root` (by the service or with `sudo`). The files it creates in its directory (logs, `memories.json`, `appsettings.user.json`) belong to `root`, so running it without `sudo` fails to write them.
 
+When NanoBot runs as a service, the *System* page has a *Restart NanoBot* button, which restarts the service (`systemctl restart`) without SSH.
+
 ## Software Updates
 
 Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net8.0-linux-arm64.tar.gz`). For a first installation, extract it into `/home/pi/NanoBot` (`tar -xzf <bundle> -C /home/pi/NanoBot`).
 
-Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page shows the latest release and its notes, and on the robot offers to install it. NanoBot then downloads the bundle (its LED turns cyan), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, copies the old directory to `/home/pi/NanoBot.prev`, copies the new files over `/home/pi/NanoBot` and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its LED turns cyan), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, copies the old directory to `/home/pi/NanoBot.prev`, copies the new files over `/home/pi/NanoBot` and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
 
 Notes:
 - Updating needs about 300 MB of free disk space (the download, the unpacked files and the backup).

@@ -73,9 +73,11 @@ public interface ISoftwareUpdateService
 /// Updates NanoBot from the GitHub releases on request (from the web page): downloads the
 /// linux-arm64 bundle, checks it, unpacks it next to the app directory and hands over to a
 /// small shell script started with systemd-run. The script runs outside NanoBot's service, so it
-/// survives stopping it: it stops the service, keeps a copy of the app directory as
-/// &lt;app&gt;.prev, copies the new files over the app directory (files that are not in the bundle,
-/// such as appsettings.user.json, memories.json and the logs, are kept) and starts the service.
+/// survives stopping it: it stops the service, builds the new version as &lt;app&gt;.new (a copy of
+/// the app directory with the new files copied over it, so files that are not in the bundle, such
+/// as appsettings.user.json, memories.json and the logs, are kept), swaps it in with two renames
+/// (the old directory becomes &lt;app&gt;.prev) and starts the service. The live app directory is
+/// never changed in place, so a power cut leaves the old or the new version complete.
 /// </summary>
 public class SoftwareUpdateService : ISoftwareUpdateService
 {
@@ -88,7 +90,8 @@ public class SoftwareUpdateService : ISoftwareUpdateService
     private static readonly TimeSpan CheckCacheDuration = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(20);
 
-    // Room for the download, the unpacked staging copy and the <app>.prev backup.
+    // Room for the download, the unpacked staging copy and the <app>.new copy (which, once swapped
+    // in, leaves the old directory as the <app>.prev backup).
     private const long MinimumFreeBytes = 300L * 1024 * 1024;
 
     // NanoBot-<version>-net<major>.<minor>-linux-arm64.tar.gz (see .github/workflows/build.yml)
@@ -136,6 +139,7 @@ public class SoftwareUpdateService : ISoftwareUpdateService
 
     private static string AppDirectory => Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
     private static string StagingDirectory => AppDirectory + ".update";
+    private static string NewVersionDirectory => AppDirectory + ".new"; // built by the updater script
 
     public SoftwareUpdateStatus GetStatus()
     {
@@ -386,14 +390,20 @@ public class SoftwareUpdateService : ISoftwareUpdateService
         var staging = StagingDirectory;
         try
         {
+            // Leftovers of an earlier update that was interrupted (e.g. by a power cut) would
+            // otherwise count against the free space.
+            foreach (var leftover in new[] { staging, NewVersionDirectory })
+            {
+                if (Directory.Exists(leftover))
+                    Directory.Delete(leftover, recursive: true);
+            }
+
             var parent = Path.GetDirectoryName(AppDirectory);
             var freeBytes = new DriveInfo(parent!).AvailableFreeSpace;
             if (freeBytes < MinimumFreeBytes)
                 throw new InvalidOperationException(
                     $"Not enough free disk space: {freeBytes / (1024 * 1024)} MB free, {MinimumFreeBytes / (1024 * 1024)} MB needed.");
 
-            if (Directory.Exists(staging))
-                Directory.Delete(staging, recursive: true);
             Directory.CreateDirectory(staging);
 
             var archive = Path.Combine(staging, "bundle.tar.gz");
@@ -539,11 +549,15 @@ public class SoftwareUpdateService : ISoftwareUpdateService
     // Its output goes to the journal (journalctl -u nanobot-update).
     private const string UpdaterScript = """
         #!/bin/sh
-        # NanoBot updater, written by SoftwareUpdateService. Replaces the files of the app directory with
-        # the unpacked bundle in <app>.update/files, keeping a copy of the old directory as <app>.prev.
+        # NanoBot updater, written by SoftwareUpdateService. Builds the new version as <app>.new (a copy of
+        # the app directory with the unpacked bundle from <app>.update/files copied over it), then swaps it
+        # in with two renames; the old directory becomes <app>.prev. The live app directory is never
+        # changed in place: a power cut before the swap leaves the old version, after it the new one, and
+        # in the moment between the renames <app>.new and <app>.prev are both complete.
         APP="$1"
         SERVICE="$2"
         STAGING="$APP.update"
+        NEW="$APP.new"
         PREV="$APP.prev"
 
         case "$APP" in
@@ -560,24 +574,34 @@ public class SoftwareUpdateService : ISoftwareUpdateService
         echo "Stopping $SERVICE"
         systemctl stop "$SERVICE"
 
-        echo "Backing up $APP to $PREV"
-        rm -rf "$PREV"
-        if ! cp -a "$APP" "$PREV"; then
-          echo "Backup failed; starting the old version again"
-          rm -rf "$PREV" "$STAGING"
-          systemctl start "$SERVICE"
-          exit 1
-        fi
+        # The old backup goes first, so the update needs no more disk space than the app directory,
+        # its new copy and the staging files.
+        rm -rf "$NEW" "$PREV"
 
-        echo "Copying the new files into $APP"
-        if ! cp -a "$STAGING/files/." "$APP/"; then
-          echo "Copy failed; restoring $PREV"
-          rm -rf "$APP"
-          mv "$PREV" "$APP"
-          rm -rf "$STAGING"
+        echo "Building the new version in $NEW"
+        if ! cp -a "$APP" "$NEW" || ! cp -a "$STAGING/files/." "$NEW/"; then
+          echo "Copy failed; starting the old version again"
+          rm -rf "$NEW" "$STAGING"
           systemctl start "$SERVICE"
           exit 1
         fi
+        sync
+
+        echo "Swapping in the new version; the old one is kept as $PREV"
+        if ! mv "$APP" "$PREV"; then
+          echo "Could not move $APP aside; starting the old version again"
+          rm -rf "$NEW" "$STAGING"
+          systemctl start "$SERVICE"
+          exit 1
+        fi
+        if ! mv "$NEW" "$APP"; then
+          echo "Could not move $NEW into place; restoring $PREV"
+          mv "$PREV" "$APP"
+          rm -rf "$NEW" "$STAGING"
+          systemctl start "$SERVICE"
+          exit 1
+        fi
+        sync
 
         rm -rf "$STAGING"
         echo "Starting $SERVICE"

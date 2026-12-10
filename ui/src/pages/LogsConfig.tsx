@@ -74,8 +74,9 @@ const LogsConfig: React.FC = () => {
   const [fileName, setFileName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
+  // Verbose is noisy, so it starts hidden ("All" still turns it on).
   const [enabledSeverities, setEnabledSeverities] = useState<Set<Severity>>(
-    () => new Set<Severity>([...SEVERITIES, 'Other'])
+    () => new Set<Severity>([...SEVERITIES.filter(s => s !== 'Verbose'), 'Other'])
   );
   
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -243,7 +244,13 @@ const LogsConfig: React.FC = () => {
       {/* Controls */}
       <Card sx={{ mb: 3 }}>
         <CardContent>
-          <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            flexWrap="wrap"
+            useFlexGap
+            sx={{ mb: 2, gap: 1, '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+          >
             <Button
               variant="contained"
               startIcon={isPolling ? <StopIcon /> : <PlayIcon />}
@@ -283,23 +290,30 @@ const LogsConfig: React.FC = () => {
 
             <Box sx={{ flexGrow: 1 }} />
 
-            <Chip
-              label={isPolling ? 'Polling Active' : 'Stopped'}
-              color={isPolling ? 'success' : 'default'}
-              size="small"
-            />
-
-            {fileName && (
+            <Stack direction="row" flexWrap="wrap" useFlexGap sx={{ gap: 1, minWidth: 0 }}>
               <Chip
-                label={`File: ${fileName}`}
-                variant="outlined"
+                label={isPolling ? 'Polling Active' : 'Stopped'}
+                color={isPolling ? 'success' : 'default'}
                 size="small"
               />
-            )}
+
+              {fileName && (
+                <Chip
+                  label={`File: ${fileName}`}
+                  variant="outlined"
+                  size="small"
+                  sx={{ maxWidth: '100%' }}
+                />
+              )}
+            </Stack>
           </Stack>
 
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-            <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
+          <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap sx={{ columnGap: 2 }}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               Severity:
             </Typography>
             {([...SEVERITIES, 'Other'] as Severity[]).map((sev) => (
@@ -322,7 +336,7 @@ const LogsConfig: React.FC = () => {
                     {sev} ({severityCounts[sev]})
                   </Typography>
                 }
-                sx={{ mr: 0, ml: 0 }}
+                sx={{ mr: 0 }}
               />
             ))}
             <Box sx={{ flexGrow: 1 }} />
@@ -345,8 +359,18 @@ const LogsConfig: React.FC = () => {
       {/* Logs Display */}
       <Card>
         <CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Typography variant="h6">
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 1,
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              mb: 2,
+              '& .MuiButton-root': { whiteSpace: 'nowrap' }
+            }}
+          >
+            <Typography variant="h6" sx={{ whiteSpace: 'nowrap' }}>
               Logs ({filteredEntries.length}
               {filteredEntries.length !== entries.length ? ` of ${entries.length}` : ''})
             </Typography>
@@ -381,7 +405,7 @@ const LogsConfig: React.FC = () => {
 
           {logs.length === 0 && !isLoading && (
             <Box sx={{ textAlign: 'center', p: 3 }}>
-              <Typography variant="h6" color="text.secondary">
+              <Typography variant="body1" color="text.secondary">
                 No logs available. Click "Start Polling" to begin.
               </Typography>
             </Box>
@@ -391,26 +415,25 @@ const LogsConfig: React.FC = () => {
             <Paper 
               variant="outlined" 
               sx={{ 
-                height: 600, 
-                overflow: 'auto', 
+                height: { xs: '65vh', md: 600 },
+                overflow: 'auto',
                 backgroundColor: '#ffffff',
                 color: '#000000',
                 fontFamily: 'monospace',
-                fontSize: '0.875rem',
                 lineHeight: 1.2,
-                p: 1
+                p: { xs: 0.5, sm: 1 }
               }}
             >
               {filteredEntries.map((entry, entryIdx) => (
                 <Box
                   key={entryIdx}
                   sx={{
-                    px: 1,
+                    px: { xs: 0.5, sm: 1 },
                     py: 0,
                     wordBreak: 'break-word',
                     whiteSpace: 'pre-wrap',
                     fontFamily: 'monospace',
-                    fontSize: '0.875rem',
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
                     lineHeight: 1.2,
                     color: SEVERITY_COLORS[entry.severity]
                   }}

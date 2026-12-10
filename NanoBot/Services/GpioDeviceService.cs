@@ -61,7 +61,7 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
     private const int PwmFrequency = 1000; // 1kHz frequency for smooth LED control
 
     private bool _buttonPressed;
-    private bool _isShutdown, _isListening, _isFunctionInvoking, _isWakeWordDetected, _isError, _isNoiseDetected, _isNightMode, _isWifiSetup;
+    private bool _isShutdown, _isListening, _isFunctionInvoking, _isWakeWordDetected, _isError, _isNoiseDetected, _isNightMode, _isWifiSetup, _isUpdating;
     private byte? _talkLevel;
 
     // Active Blink override (null = none). UpdateLed runs on bus publisher threads and on the blink
@@ -135,6 +135,9 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
         _bus.Subscribe<WifiSetupStartedEvent>(e => { _isWifiSetup = true; UpdateLed(); });
         _bus.Subscribe<WifiSetupEndedEvent>(e => { _isWifiSetup = false; UpdateLed(); });
 
+        _bus.Subscribe<SoftwareUpdateStartedEvent>(e => { _isUpdating = true; UpdateLed(); });
+        _bus.Subscribe<SoftwareUpdateEndedEvent>(e => { _isUpdating = false; UpdateLed(); });
+
         _bus.Subscribe<LedBlinkEvent>(e => Blink(e.Colour ?? GpioDeviceLedColor.Red, e.Duration));
     }
 
@@ -199,6 +202,8 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
             desiredColor = GpioDeviceLedColor.Off;
         else if (_blinkColor.HasValue)
             desiredColor = _blinkColor;
+        else if (_isUpdating)
+            desiredColor = GpioDeviceLedColor.Cyan; // downloading/installing a software update
         else if (_isError)
             desiredColor = GpioDeviceLedColor.Red;
         else if (_isWifiSetup)

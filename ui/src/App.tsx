@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { AppBar, Toolbar, Typography, Button, Container, Box } from '@mui/material';
-import logo from './assets/logo.png';
+import { AppBar, Toolbar, Typography, Button, Container, Box, Link as MuiLink } from '@mui/material';
+import GitHubIcon from '@mui/icons-material/GitHub';
+import NanoBotLogo, { LOGO_COLOR } from './components/NanoBotLogo';
 import AgentsConfig from './pages/AgentsConfig';
 import SystemConfig from './pages/SystemConfig';
 import MemoryConfig from './pages/MemoryConfig';
@@ -9,7 +10,7 @@ import LogsConfig from './pages/LogsConfig';
 import ImageUpload from './pages/ImageUpload';
 import WifiSetup from './pages/WifiSetup';
 import SystemStatusCards from './components/SystemStatusCards';
-import { apiBaseUrl } from './config';
+import { apiBaseUrl, projectUrl } from './config';
 
 const logoBackgroundStyle: React.CSSProperties = {
   position: 'fixed',
@@ -25,7 +26,8 @@ const logoBackgroundStyle: React.CSSProperties = {
 };
 
 const logoImageStyle: React.CSSProperties = {
-  maxWidth: 'min(60vw, 480px)',
+  // The PNG it replaced was 320 px wide and was never scaled up beyond that
+  width: 'min(60vw, 320px)',
   height: 'auto',
   opacity: 0.06,
 };
@@ -48,6 +50,8 @@ const AppContent: React.FC = () => {
         <AppBar position="static">
           <Toolbar sx={{ flexWrap: 'wrap' }}>
             <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+              {/* Takes the bar's text colour (white) */}
+              <NanoBotLogo height={28} style={{ marginRight: 10, verticalAlign: 'middle' }} />
               NanoBot
               {version && (
                 <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.7 }}>
@@ -85,6 +89,17 @@ const AppContent: React.FC = () => {
             <Route path="/" element={
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 24, gap: 24 }}>
                 <SystemStatusCards />
+                <MuiLink
+                  href={projectUrl}
+                  target="_blank"
+                  rel="noopener"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+                >
+                  <GitHubIcon fontSize="small" />
+                  NanoBot on GitHub
+                </MuiLink>
               </div>
             } />
             <Route path="/system" element={<SystemConfig />} />
@@ -97,7 +112,7 @@ const AppContent: React.FC = () => {
         </Container>
       </Box>
       <div style={logoBackgroundStyle}>
-        <img src={logo} alt="" aria-hidden style={logoImageStyle} />
+        <NanoBotLogo height="auto" color={LOGO_COLOR} style={logoImageStyle} />
       </div>
     </>
   );

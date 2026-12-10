@@ -125,13 +125,13 @@ NanoBot also runs on the **Orange Pi Zero 2W** (it is detected automatically fro
     ```
 5. Reboot.
 6. You can now connect the USB sound card to the USB port and use the `alsamixer` command to check if it is detected and if everything looks right. You should also adjust the mic sensitivity.
-7. Install the .NET 8 platform in the `/opt/dotnet8` directory, by following the official installation guides for the Raspberry Pi (e.g. https://learn.microsoft.com/en-us/dotnet/iot/deployment), or with the install script shown in step 8 of the Orange Pi section below.
+7. Install the .NET 10 platform in the `/opt/dotnet10` directory, by following the official installation guides for the Raspberry Pi (e.g. https://learn.microsoft.com/en-us/dotnet/iot/deployment), or with the install script shown in step 8 of the Orange Pi section below.
 8. Register the .NET install location system-wide, so that the `NanoBot` executable finds .NET for every user (including `root` and `sudo`) without a `DOTNET_ROOT` environment variable:
    ```
    sudo mkdir -p /etc/dotnet
-   echo /opt/dotnet8 | sudo tee /etc/dotnet/install_location
+   echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
    ```
-   Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet8:$PATH"` at the bottom of `/etc/profile`.
+   Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile`.
 
 ## Orange Pi Zero 2W Platform Preparation
 
@@ -193,17 +193,17 @@ Use this section instead of *Raspberry Pi OS Platform Preparation* when running 
     Then run `alsamixer` (press F6 to select the sound card) to check that the card is detected and adjust the microphone sensitivity.
 6. The Orange Pi also has an on-board audio codec and an HDMI audio device that cannot capture from a microphone. ALSA may log `unable to open slave` lines for them. These messages are harmless.
 7. Reboot (`sudo reboot`), then check that the directory `/sys/class/pwm/pwmchip0` exists (step 3).
-8. Install the .NET 8 SDK in the `/opt/dotnet8` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
+8. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
     ```
-    curl -sSL https://dot.net/v1/dotnet-install.sh | sudo TMPDIR=/var/tmp bash /dev/stdin --install-dir /opt/dotnet8 --channel 8.0
+    curl -sSL https://dot.net/v1/dotnet-install.sh | sudo TMPDIR=/var/tmp bash /dev/stdin --install-dir /opt/dotnet10 --channel 10.0
     ```
     The installer downloads about 200 MB into the temporary directory, hence `TMPDIR=/var/tmp` (on disk, since `/tmp` can be a small RAM disk).
 9. Register the .NET install location system-wide, so that the `NanoBot` executable finds .NET for every user (including `root` and `sudo`) without a `DOTNET_ROOT` environment variable:
     ```
     sudo mkdir -p /etc/dotnet
-    echo /opt/dotnet8 | sudo tee /etc/dotnet/install_location
+    echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
     ```
-    Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet8:$PATH"` at the bottom of `/etc/profile` and check after logging in again with `dotnet --info`.
+    Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile` and check after logging in again with `dotnet --info`.
 
 ## WiFi Setup Mode Preparation
 
@@ -268,6 +268,25 @@ NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outpu
     ```
 
 Always run NanoBot as `root` (by the service or with `sudo`). The files it creates in its directory (logs, `memories.json`, `appsettings.user.json`) belong to `root`, so running it without `sudo` fails to write them.
+
+When NanoBot runs as a service, the *System* page has a *Restart NanoBot* button, which restarts the service (`systemctl restart`) without SSH.
+
+## Software Updates
+
+Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`). For a first installation, extract it into `/home/pi/NanoBot` (`tar -xzf <bundle> -C /home/pi/NanoBot`).
+
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its LED turns cyan), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, copies the old directory to `/home/pi/NanoBot.prev`, copies the new files over `/home/pi/NanoBot` and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
+
+Notes:
+- Updating needs about 300 MB of free disk space (the download, the unpacked files and the backup).
+- An update is offered only if the .NET runtime it was built for is installed (`net10.0` needs the .NET 10 ASP.NET Core runtime). A release for a newer .NET version shows what to install first.
+- The updater's log: `sudo journalctl -u nanobot-update`. If the new version does not start, put the previous one back over SSH:
+    ```
+    sudo systemctl stop NanoBot
+    sudo rm -rf /home/pi/NanoBot && sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot
+    sudo systemctl start NanoBot
+    ```
+- Only newer releases can be installed from the page; the check asks the GitHub API, which allows 60 checks an hour per internet connection.
 
 ## License and Acknowledgements
 

@@ -74,8 +74,6 @@ Printing will take several hours but it's relatively straightforward. Supports a
 
 A genuinely at least 2A and 5V power supply to power the board will be needed (micro-USB for the Raspberry Pi Zero 2 W, USB-C for the Orange Pi Zero 2W) (or weird failures will happen during operation if weaker power supply used).
 
-<a href="20260201205437.png"><img src="20260201205437.png" height="320" /></a> <a href="20260201205724.png"><img src="20260201205724.png" height="320" /></a>
-
 ## GPIO Interface Hardware Connections
 
 - **Ground** (physical **Pin 34**) ⇒ Push **button** terminal 1 (of 2) and to the 2 RGB LED common cathode pins.
@@ -346,7 +344,7 @@ Use of this software is at your own risk. The authors and contributors assume no
 
 NanoBot is not a toy and is not designed for children. It must only be used under adult supervision. NanoBot uses a third-party AI service (OpenAI) whose responses may be inaccurate, inappropriate or harmful. You are responsible for your own OpenAI account and for complying with OpenAI's terms and any data-protection laws that apply to you.
 
-# Acknowledgements
+## Acknowledgements
 
 The NanoBot [NanoWakeWord](https://github.com/samartzidis/NanoWakeWord) wake-word detection engine is powered by the [ONNX Runtime](https://onnxruntime.ai/) and was based on the [openWakeWord](https://github.com/dscripka/openWakeWord) project.
 

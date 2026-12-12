@@ -2,7 +2,7 @@
 
 <img src="logo.png" alt="NanoBot Logo" height="240"/>
 
-**NanoBot** is a state-of-the-art **real-time** AI chat robot oriented for **teaching assistance**. It can help with challenging questions on a wide range of subjects and serve as a live encyclopedia.
+**NanoBot** is a **real-time** AI chat robot oriented for **teaching assistance**. It can help with challenging questions on a wide range of subjects and serve as a live encyclopedia.
 
 Based on OpenAI's GPT-Realtime family of models, it maintains a highly responsive live conversational experience with the user. It can be interrupted by the user (barge-in) multiple times while speaking and accurately hold the live conversational state context.
 

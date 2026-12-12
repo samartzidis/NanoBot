@@ -63,24 +63,10 @@ public class SystemManagerPlugin
         }
     }
 
-    [Description("Increases the playback volume by 1 level (range 0-10). Example: user says 'volume up'.")]
-    public async Task VolumeUp()
-    {
-        _logger.LogDebug($"{nameof(VolumeUp)} tool invoked.");
-
-        _alsaControllerService.VolumeUp();
-    }
-
-    [Description("Decreases the playback volume by 1 level (range 0-10). Example: user says 'volume down'.")]
-    public async Task VolumeDown()
-    {
-        _logger.LogDebug($"{nameof(VolumeDown)} tool invoked.");
-
-        _alsaControllerService.VolumeDown();
-    }
-
-    [Description("Sets the playback volume to a specific level. Volume must be between 1 and 10. Example: user says 'volume 5' etc.")]
-    public async Task SetVolume(
+    // Volume by voice: set and read only. For "louder"/"quieter" the model reads the level and sets a new one.
+    // The speakerphone's volume buttons go through AlsaControllerService.VolumeUp/Down directly.
+    [Description("Sets the playback volume to a level from 1 to 10. Example: user says 'volume 5'. For 'louder' or 'quieter', read the current level with GetVolume first and set a higher or lower one.")]
+    public void SetVolume(
         [Description("The volume level to set (1-10).")] int volume)
     {
         _logger.LogDebug($"{nameof(SetVolume)} tool invoked with volume: {volume}");
@@ -94,10 +80,10 @@ public class SystemManagerPlugin
         _alsaControllerService.SetPlaybackVolume(volume);
     }
     
-    [Description("Gets the current playback volume level (0-10). Example: user says 'current volume', 'current volume level', 'volume level', etc.")]
-    public async Task<int> GetPlaybackVolume()
+    [Description("Gets the current playback volume level (0-10). Example: user says 'what is the volume'.")]
+    public int GetVolume()
     {
-        _logger.LogDebug($"{nameof(GetPlaybackVolume)} tool invoked.");
+        _logger.LogDebug($"{nameof(GetVolume)} tool invoked.");
         
         return _alsaControllerService.GetPlaybackVolume();
     }

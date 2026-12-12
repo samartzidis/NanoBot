@@ -585,6 +585,10 @@ public class SoftwareUpdateService : ISoftwareUpdateService
           systemctl start "$SERVICE"
           exit 1
         fi
+        # Everything in the new version gets the owner of the app directory (e.g. pi): the bundle was
+        # unpacked by root, and some cp implementations (uutils on Ubuntu 26.04) do not keep the owner.
+        OWNER=$(stat -c %u:%g "$APP")
+        chown -R "$OWNER" "$NEW" || echo "Could not give $NEW to $OWNER"
         sync
 
         echo "Swapping in the new version; the old one is kept as $PREV"

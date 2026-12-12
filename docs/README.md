@@ -74,7 +74,7 @@ Follow steps 1 to 5 in order; step 2 has one part per board. Later updates are d
 ### Step 1: Build the Hardware
 
 - A **Raspberry Pi Zero 2 W** with a soldered GPIO header (you might as well purchase the Raspberry Pi Zero 2 WH), or alternatively an **Orange Pi Zero 2W** (the 1 GB version is enough; its wiring and preparation differ slightly, see below).
-- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot has drivers for the buttons of the *Anker PowerConf S330* and the *RayBit* USB speakerphone (volume up/down only); enable the matching one in the settings.
+- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot uses the first USB sound card automatically, and the volume buttons of most speakerphones work without a driver (the S330's and the RayBit's do). For the *Anker PowerConf S330* there is an optional driver in the settings that adds its hang-up button and call/mute lights.
 - 5mm round common cathode **RGB LEDs** for the robot eyes.
 - Multicoloured 28AWG (ideally silicone) **cables**.
 - For making the custom length connector cables, a kit of several female **Dupont 2.54 mm pitch 1-Pin connectors** such as [these](https://www.amazon.co.uk/dp/B096DC1J3X) and an equivalent crimping tool such as [this one](https://www.amazon.co.uk/dp/B01N4L8QMW).
@@ -141,7 +141,7 @@ Follow **one** of the two parts below, for your board.
 
 5. Reboot.
 
-6. You can now connect the USB sound card to the USB port and use the `alsamixer` command to check if it is detected and if everything looks right. You should also adjust the mic sensitivity.
+6. You can now connect the USB sound card to the USB port and use the `alsamixer` command (F6 selects the card, F4 shows the capture controls) to check that it is detected and to set the microphone level. A new speakerphone may start with its microphone at 0, and then NanoBot hears nothing. Save the levels with `sudo alsactl store`. No other sound configuration is needed: NanoBot uses the first USB sound card by itself.
 
 7. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
 
@@ -196,41 +196,8 @@ Use this part instead of *Step 2a* when running on an Orange Pi Zero 2W. The ite
 
    On images without NetworkManager skip this step.
 
-5. Let NanoBot and the wake-word engine share the microphone. By default the sound card is opened exclusively, so the wake-word recorder fails with `PvRecorder runtime error` as soon as a conversation has opened the microphone. Connect the USB sound card (or speakerphone), find its card name with `aplay -l` (for the *Anker PowerConf S330* it is `S330`) and edit `/etc/asound.conf`, setting the content below (the example is for the S330, whose capture device only supports `S16_LE`, 2 channels, 48000 Hz):
-
-   ```
-   pcm.nanobot_in {
-       type dsnoop
-       ipc_key 5978293
-       slave {
-           pcm "hw:S330,0"
-           format S16_LE
-           rate 48000
-           channels 2
-       }
-   }
-   
-   pcm.!default {
-       type asym
-       playback.pcm {
-           type hw
-           card S330
-       }
-       capture.pcm {
-           type plug
-           slave.pcm "nanobot_in"
-       }
-   }
-   
-   ctl.!default {
-       type hw
-       card S330
-   }
-   ```
-
-   For a different USB sound card, find its capture format with `arecord -D hw:<card>,0 --dump-hw-params -d 1 /dev/null` (stop NanoBot first, the card must be free), and adjust the `card` names and the `slave` settings accordingly.
-   Verify that two recordings can run at once: `arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null & arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null`
-   Then run `alsamixer` (press F6 to select the sound card) to check that the card is detected and adjust the microphone sensitivity.
+5. Connect the USB speakerphone (or sound card) and check that it is listed by `aplay -l`. No sound configuration is needed: NanoBot uses the first USB sound card by itself and leaves the on-board audio alone. Do not create an `/etc/asound.conf`; a default device defined there overrides NanoBot's choice.
+   Then run `alsamixer`, press F6 to select the USB card and F4 for the capture controls, and set the microphone level. A new speakerphone may start with its microphone at 0, and then NanoBot hears nothing. Save the levels with `sudo alsactl store`.
 
 6. The Orange Pi also has an on-board audio codec and an HDMI audio device that cannot capture from a microphone. ALSA may log `unable to open slave` lines for them. These messages are harmless.
 
@@ -343,7 +310,7 @@ When NanoBot runs as a service, the *System* page has a *Restart NanoBot* button
 
 With the service running, open the web page at `http://<board name>` (e.g. `http://nanobot`) or the board's IP address (from your router's device list), on a phone or PC:
 
-1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the driver for your speakerphone if you have one (*Anker PowerConf S330 Driver* or *RayBit Speakerphone Driver*, for its buttons) and click **Save**. The optional *Web Search* plug-in also needs a Firecrawl API key here.
+1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the *Anker PowerConf S330 Driver* if you use that speakerphone and want its hang-up button and call/mute lights, and click **Save**. The optional *Web Search* plug-in also needs a Firecrawl API key here.
 2. **Agents** page: add an agent, give it a name, pick its **wake word** and **voice**, enable the plug-ins you want and click **Save**.
 3. Say the wake word (or press the button): the eyes turn orange, then green, and you can talk.
 
@@ -368,6 +335,8 @@ Notes:
   sudo rm -rf /home/pi/NanoBot && sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot
   sudo systemctl start NanoBot
   ```
+
+- Robots set up with an older version of this guide have an `/etc/asound.conf` that names the speakerphone (for example `S330`). NanoBot now chooses the USB sound card by itself, and that file overrides its choice (NanoBot logs a warning about it), so remove it with `sudo rm /etc/asound.conf` and restart NanoBot. With the file in place, NanoBot does not start once that speakerphone is unplugged or replaced.
 
 - Only newer releases can be installed from the page; the check asks the GitHub API, which allows 60 checks an hour per internet connection.
 

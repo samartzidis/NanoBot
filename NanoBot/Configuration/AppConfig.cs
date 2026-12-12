@@ -92,12 +92,8 @@ public class AppConfig
     public int WifiSetupOfflineGraceSeconds { get; set; } = 10;
 
     [DisplayName("Anker PowerConf S330 Driver")]
-    [Description("Enable device driver for Anker PowerConf S330 speakerphone.")]
+    [Description("Enable device driver for Anker PowerConf S330 speakerphone (hang-up button, call/mute lights). Its volume buttons work without it.")]
     public bool S330Enabled { get; set; }
-
-    [DisplayName("RayBit Speakerphone Driver")]
-    [Description("Enable device driver for the RayBit USB speakerphone (volume up/down buttons).")]
-    public bool RayBitEnabled { get; set; }
 
     public List<AgentConfig> Agents { get; set; } = [ ];
 

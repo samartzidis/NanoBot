@@ -18,8 +18,9 @@ public enum GpioDeviceLedColor
     Blue,    
     Yellow,
     Cyan,
-    Magenta,    
-    Orange
+    Magenta,
+    Orange,
+    Rainbow // cycles through the colour wheel (eye colour only; animated while the eyes are idle)
 }
 
 public interface IGpioDeviceService : IHostedService
@@ -59,6 +60,11 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
     private readonly PwmChannel _greenPwmChannel;
 
     private const int PwmFrequency = 1000; // 1kHz frequency for smooth LED control
+
+    // Rainbow eye colour: one trip round the colour wheel per cycle, stepped about 30 times per second.
+    // Blue is an on/off GPIO pin, so it switches halfway between green and cyan and between magenta and red.
+    private const int RainbowCycleMs = 1000;
+    private static readonly TimeSpan RainbowStepInterval = TimeSpan.FromMilliseconds(33);
 
     private bool _buttonPressed;
     private bool _isShutdown, _isListening, _isFunctionInvoking, _isWakeWordDetected, _isError, _isNoiseDetected, _isNightMode, _isWifiSetup, _isUpdating;
@@ -203,7 +209,7 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
         else if (_blinkColor.HasValue)
             desiredColor = _blinkColor;
         else if (_isUpdating)
-            desiredColor = GpioDeviceLedColor.Cyan; // downloading/installing a software update
+            desiredRgb = GetRainbowColour(); // downloading/installing a software update
         else if (_isError)
             desiredColor = GpioDeviceLedColor.Red;
         else if (_isWifiSetup)
@@ -220,6 +226,8 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
             desiredColor = GpioDeviceLedColor.Yellow;
         else if (_isNightMode)
             desiredColor = GpioDeviceLedColor.Off;
+        else if (DefaultLedColour == GpioDeviceLedColor.Rainbow)
+            desiredRgb = GetRainbowColour(); // advanced by AnimateRainbowAsync
         else
             desiredColor = DefaultLedColour;
 
@@ -251,6 +259,8 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
 
         _gpioController.OpenPin(_pins.ButtonPin, PinMode.InputPullUp);
 
+        _ = AnimateRainbowAsync(cancellationToken);
+
         while (!cancellationToken.IsCancellationRequested)
         {
             var pinValue = _gpioController.Read(_pins.ButtonPin);
@@ -269,6 +279,45 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
 
             await Task.Delay(100, cancellationToken);
         }
+    }
+
+    // While a software update runs or the eye colour is Rainbow, re-evaluates the LED on every step. ApplyLed
+    // shows the rainbow only when no higher-priority state owns the LED, and skips the write when nothing changed.
+    private async Task AnimateRainbowAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(RainbowStepInterval);
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (_isUpdating || DefaultLedColour == GpioDeviceLedColor.Rainbow)
+                    UpdateLed();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Rainbow eye animation stopped.");
+        }
+    }
+
+    // The colour wheel in 6 segments of 255 steps, at the current point of the cycle.
+    private static (byte r, byte g, bool b) GetRainbowColour()
+    {
+        var h = (int)(Environment.TickCount64 % RainbowCycleMs * 1530 / RainbowCycleMs);
+        var f = (byte)(h % 255);
+        return (h / 255) switch
+        {
+            0 => (255, f, false),                // red -> yellow
+            1 => ((byte)(255 - f), 255, false),  // yellow -> green
+            2 => (0, 255, f >= 128),             // green -> cyan (blue switches on)
+            3 => (0, (byte)(255 - f), true),     // cyan -> blue
+            4 => (f, 0, true),                   // blue -> magenta
+            _ => (255, 0, f < 128)               // magenta -> red (blue switches off)
+        };
     }
 
     private void SetLedColor(GpioDeviceLedColor color, bool log = true)
@@ -328,70 +377,7 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
 
             _gpioController.Write(_pins.BluePin, blue ? PinValue.High : PinValue.Low);
         }
-    }
-
-    /*
-    private void SetLedColor(GpioDeviceLedColor color)
-    {
-        _logger.LogDebug($"{nameof(SetLedColor)}: {@color}");
-
-        var red = 0.0;
-        var green = 0.0;
-        var blue = PinValue.Low;
-
-        switch (color)
-        {
-            case GpioDeviceLedColor.Red:
-                red = 1.0;
-                break;
-            case GpioDeviceLedColor.LightGreen:
-                green = 0.125;
-                break;
-            case GpioDeviceLedColor.Green:
-                green = 1.0;
-                break;
-            case GpioDeviceLedColor.Blue:
-                blue = PinValue.High;
-                break;            
-            case GpioDeviceLedColor.Cyan:
-                green = 1.0;
-                blue = PinValue.High;
-                break;
-            case GpioDeviceLedColor.Magenta:
-                red = 1.0;
-                blue = PinValue.High;
-                break;
-            case GpioDeviceLedColor.White:
-                red = 1.0;
-                green = 1.0;
-                blue = PinValue.High;
-                break;
-            case GpioDeviceLedColor.Yellow:
-                red = 1.0;
-                green = 0.5;
-                break;
-            case GpioDeviceLedColor.Orange:
-                red = 1.0;
-                green = 0.25;
-                break;
-            case GpioDeviceLedColor.Off:
-                break;
-            default:
-                break;
-        }
-
-        if (PlatformUtil.IsRaspberryPi())
-        {
-            if (_redPwmChannel != null)
-                _redPwmChannel.DutyCycle = red;
-
-            if (_greenPwmChannel != null)
-                _greenPwmChannel.DutyCycle = green;
-            
-            _gpioController.Write(BluePin, blue);
-        }
-    }
-    */
+    }    
     
     public override void Dispose()
     {

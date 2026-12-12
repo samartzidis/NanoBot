@@ -31,7 +31,7 @@ namespace NanoBot.Plugins
             _gpioDeviceService.DefaultLedColour = GpioDeviceLedColor.Off;
         }
 
-        [Description("Set the eyes colour to the specified colour.. Example: the user says: 'eyes blue' or 'eyes white', etc.")]
+        [Description("Set the eyes colour to the specified colour.. Example: the user says: 'eyes blue', 'eyes white' or 'eyes rainbow' (cycling colours), etc.")]
         public async Task SetEyeColour(GpioDeviceLedColor colour)
         {
             _logger.LogDebug($"{nameof(SetEyeColour)} tool invoked.");

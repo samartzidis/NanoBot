@@ -60,7 +60,7 @@ The speakerphone's volume buttons change the volume in 10 steps; when you stop p
 - **Flashing Green** - The robot is talking, using a Peak Level Meter visualisation.
 - **Blue** - The robot is invoking one of its internal plug-ins.
 - **Magenta** - The robot has no network connection and is in WiFi setup mode (see *Connecting to a New WiFi Network* below).
-- **Rainbow (cycling colours)** - The robot is updating its software (see *Software Updates* below), unless rainbow was chosen as the standby colour.
+- **Rainbow (cycling colours)** - The robot is updating its software (see *Software Updates* below).
 - **Red** - An error has occurred. If it is a transient error, e.g. an external API timeout, it will automatically recover. If not, you may want to inspect the logs (via the management Web-page or the SSH).
 
 #### Connecting to a New WiFi Network
@@ -76,7 +76,7 @@ Follow steps 1 to 5 in order; step 2 has one part per board. Later updates are d
 ### Step 1: Build the Hardware
 
 - A **Raspberry Pi Zero 2 W** with a soldered GPIO header (you might as well purchase the Raspberry Pi Zero 2 WH), or alternatively an **Orange Pi Zero 2W** (the 1 GB version is enough; its wiring and preparation differ slightly, see below).
-- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot uses the first USB sound card automatically, and the volume buttons of most speakerphones work without a driver (the S330's and the RayBit's do). For the *Anker PowerConf S330* there is an optional driver in the settings that adds its hang-up button and call/mute lights. After changing the speakerphone, restart NanoBot (the *Restart NanoBot* button on the *System* page, or a reboot) so that it uses the new one.
+- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot uses the first USB sound card automatically, and the volume buttons of most speakerphones work without a driver. For the [*Anker PowerConf S330*](https://www.amazon.co.uk/dp/B09FJ7LWX4) speakerphone in particular, there is an optional driver in the settings that adds its hang-up button and call/mute lights. After changing the speakerphone, restart NanoBot (the *Restart NanoBot* button on the *System* page, or a reboot) so that it uses the new one.
 - 5mm round common cathode **RGB LEDs** for the robot eyes.
 - Multicoloured 28AWG (ideally silicone) **cables**.
 - For making the custom length connector cables, a kit of several female **Dupont 2.54 mm pitch 1-Pin connectors** such as [these](https://www.amazon.co.uk/dp/B096DC1J3X) and an equivalent crimping tool such as [this one](https://www.amazon.co.uk/dp/B01N4L8QMW).

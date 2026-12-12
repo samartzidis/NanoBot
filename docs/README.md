@@ -10,11 +10,9 @@ It is optimised to run efficiently on the small CPU and RAM resources of the `Ra
 
 It includes several custom plug-ins to enhance its AI capabilities (calculators, web search, memories etc.). It locally runs an [ONNX](https://onnxruntime.ai/) runtime engine with privacy-oriented local models for a fully offline wake-word detection feature, a fully offline voice detection (VAD) feature and offline speech generation capabilities when it needs to generate voice while offline.
 
-<a href="image-0.png"><img src="image-0.png" height="320" /></a> <a href="image-8.png"><img src="image-8.png" height="320" title="Model" /></a>
+[![NanoBot](image-0.png)](image-0.png)
 
-**Configuration Web page:**
-
-<a href="image-2.png"><img src="image-2.png" width="320" title="System Config" /></a>
+[![System Config](image-2.png "System Config")](image-2.png)
 
 **Real-time chat example:**
 
@@ -82,7 +80,7 @@ A genuinely at least 2A and 5V power supply to power the board will be needed (m
 - **GPIO 16** (physical **Pin 36**) ⇒ **Blue** RGB LED pins via 220 Ω resistors. (Simple GPIO output, no PWM)
 - **GPIO 26** (physical **Pin 37**) ⇒ Push **button** terminal 2 (of 2).
 
-<a href="pi0-pinout.png"><img src="pi0-pinout.png" height="320" title="Pi0 Pinout" /></a>
+[![Pi0 Pinout](pi0-pinout.png "Pi0 Pinout")](pi0-pinout.png)
 
 ### Orange Pi Zero 2W
 
@@ -94,7 +92,7 @@ NanoBot also runs on the **Orange Pi Zero 2W** (it is detected automatically fro
 - **PC12** (physical **Pin 36**) ⇒ **Blue** RGB LED pins via 220 Ω resistors. (Simple GPIO output, no PWM)
 - **PI16** (physical **Pin 37**) ⇒ Push **button** terminal 2 (of 2).
 
-<a href="orangepi-zero2w-pinout.png"><img src="orangepi-zero2w-pinout.png" height="320" title="Orange Pi Zero 2W Pinout" /></a>
+[![Orange Pi Zero 2W Pinout](orangepi-zero2w-pinout.png "Orange Pi Zero 2W Pinout")](orangepi-zero2w-pinout.png)
 
 ## Raspberry Pi OS Platform Preparation
 

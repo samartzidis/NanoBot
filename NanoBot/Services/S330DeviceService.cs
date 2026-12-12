@@ -18,8 +18,9 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
 {
     private const int VendorId = 0x291A;
     private const int ProductId = 0x3308;
+    // The volume buttons (Consumer Control page 0x0C, report 0x01) are not handled here: the kernel turns them
+    // into standard volume keys, which VolumeKeysService handles for every speakerphone.
     private const int TelephonyDeviceUsagePage = 0x0B;
-    private const int ConsumerControlDeviceUsagePage = 0x0C;
     private const int VendorDefinedDeviceUsagePage = 0xFF82;
 
     private readonly ILogger _logger;
@@ -28,7 +29,6 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
     private bool _enabled;
 
     private HidDevice _telephonyDevice;
-    private HidDevice _consumerControlDevice;
     private HidDevice _vendorDefinedDevice;
 
     public S330DeviceService(
@@ -122,13 +122,6 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
                 // On Linux this is not needed.
                 if (PlatformUtil.IsWindowsPlatform())
                 {
-                    if (_consumerControlDevice == null)
-                    {
-                        _consumerControlDevice = FindDeviceUsagePage(ConsumerControlDeviceUsagePage);
-                        if (_consumerControlDevice != null)
-                            _logger.LogDebug($"Found device {nameof(ConsumerControlDeviceUsagePage)}.");
-                    }
-
                     if (_vendorDefinedDevice == null)
                     {
                         _vendorDefinedDevice = FindDeviceUsagePage(VendorDefinedDeviceUsagePage);
@@ -138,7 +131,7 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
                 }
 
                 // If no devices found, wait and retry
-                if (_telephonyDevice == null && _consumerControlDevice == null && _vendorDefinedDevice == null)
+                if (_telephonyDevice == null && _vendorDefinedDevice == null)
                 {
                     _logger.LogWarning("Could not find any devices.");
                     await Task.Delay(5000, cancellationToken);
@@ -150,9 +143,6 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
                 
                 if (_telephonyDevice != null)
                     tasks.Add(ProcessDeviceStream(_telephonyDevice, nameof(TelephonyDeviceUsagePage), cancellationToken));
-                
-                if (_consumerControlDevice != null)
-                    tasks.Add(ProcessDeviceStream(_consumerControlDevice, nameof(ConsumerControlDeviceUsagePage), cancellationToken));
                 
                 if (_vendorDefinedDevice != null)
                     tasks.Add(ProcessDeviceStream(_vendorDefinedDevice, nameof(VendorDefinedDeviceUsagePage), cancellationToken));
@@ -173,7 +163,6 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
             finally
             {
                 _telephonyDevice = null;
-                _consumerControlDevice = null;
                 _vendorDefinedDevice = null;
             }
         }
@@ -231,14 +220,9 @@ public class S330DeviceService : BackgroundService, IS330DeviceService
         if (report.Length < 2)
             return;
 
-        if (report[0] == 0x1)
-        {
-            if (report[1] == 0x10)
-                _bus.Publish(new VolumeCtrlDownInputEvent(this));
-            else if (report[1] == 0x8)
-                _bus.Publish(new VolumeCtrlUpInputEvent(this));
-        }
-        else if (report[0] == 0x2)
+        // Report 0x01 (volume buttons; on Linux it arrives on the same hidraw node) is ignored, see the note at
+        // the top of the class.
+        if (report[0] == 0x2)
         {
             if (report[1] == 0x3) // Normal press hangup button
                 _bus.Publish<HangupInputEvent>(this);

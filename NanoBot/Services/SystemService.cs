@@ -27,6 +27,7 @@ public class SystemService : BackgroundService, ISystemService
     private readonly IRealtimeAgentFactory _realtimeAgentFactory;
     private readonly ILocalTtsService _localTtsService;
     private readonly IWifiProvisioningService _wifiProvisioningService;
+    private readonly IVolumeAnnouncerService _volumeAnnouncerService;
     private RealtimeAgent _realtimeAgent;
     private DateTime? _realtimeAgentCreatedAt;
     private DateTime? _realtimeAgentLastUsedAt;
@@ -65,9 +66,11 @@ public class SystemService : BackgroundService, ISystemService
         IRealtimeAgentFactory realtimeAgentFactory,
         ILocalTtsService localTtsService,
         IUploadedImageStore imageStore,
-        IWifiProvisioningService wifiProvisioningService)
+        IWifiProvisioningService wifiProvisioningService,
+        IVolumeAnnouncerService volumeAnnouncerService)
     {
         _imageStore = imageStore;
+        _volumeAnnouncerService = volumeAnnouncerService;
         _logger = logger;
         _appConfigMonitor = appConfigMonitor;
         _wakeWordService = wakeWordService;
@@ -92,11 +95,13 @@ public class SystemService : BackgroundService, ISystemService
         _bus.Subscribe<VolumeCtrlUpInputEvent>(e => {
             _logger.LogDebug($"Received {e.GetType().Name}");
             _alsaControllerService.VolumeUp();
+            _volumeAnnouncerService.Schedule();
         });
 
         _bus.Subscribe<VolumeCtrlDownInputEvent>(e => {
             _logger.LogDebug($"Received {e.GetType().Name}");
             _alsaControllerService.VolumeDown();
+            _volumeAnnouncerService.Schedule();
         });
 
         _bus.Subscribe<ConfigChangedEvent>(async e => {

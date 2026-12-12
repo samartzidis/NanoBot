@@ -38,7 +38,7 @@ It uses a realtime-class model for allowing highly responsive user interaction, 
 
 ### Self-Controlled RGB-LED Eyes
 
-It self-controls its 2 RGB LEDs for changing eye colours via the Raspberry Pi *GPIO* interface, based on its status and current interaction with the user.
+It self-controls its 2 RGB LEDs for changing eye colours via the board's *GPIO* interface (Raspberry Pi or Orange Pi), based on its status and current interaction with the user.
 
 ### Configuration Web Portal
 
@@ -48,17 +48,19 @@ A built-in web page (`http://nanobot` or the robot's IP address) for setting up 
 
 It is activated by user configurable wake words or by pressing the *talk/hangup* button on its head.
 
+The speakerphone's volume buttons change the volume in 10 steps; when you stop pressing, NanoBot says the new level (for example "seven"), unless it is speaking at that moment. The volume can also be set by voice, for example "volume 5" or "louder".
+
 #### Eye Colours Legend
 
 - **Off** - The robot is off.
-- **White** - The robot is on standby.
+- **White** - The robot is on standby. The standby colour can be changed by voice, for example "eyes blue", or "eyes rainbow" for colours cycling about once a second; it goes back to white when NanoBot restarts.
 - **Yellow** - The robot has detected sound activity (**local** noise detection engine activated).
 - **Orange** - The robot has detected a configured wake-up word (both **local** VAD and **local** wake word inference engines activated) and is initializing for live conversation.
 - **Green** - Live conversation is active. The robot is now listening and is ready to respond (a live Web socket connection is streaming further conversation over the internet to your OpenAI account).
 - **Flashing Green** - The robot is talking, using a Peak Level Meter visualisation.
 - **Blue** - The robot is invoking one of its internal plug-ins.
 - **Magenta** - The robot has no network connection and is in WiFi setup mode (see *Connecting to a New WiFi Network* below).
-- **Cyan** - The robot is updating its software (see *Software Updates* below).
+- **Rainbow (cycling colours)** - The robot is updating its software (see *Software Updates* below), unless rainbow was chosen as the standby colour.
 - **Red** - An error has occurred. If it is a transient error, e.g. an external API timeout, it will automatically recover. If not, you may want to inspect the logs (via the management Web-page or the SSH).
 
 #### Connecting to a New WiFi Network
@@ -74,7 +76,7 @@ Follow steps 1 to 5 in order; step 2 has one part per board. Later updates are d
 ### Step 1: Build the Hardware
 
 - A **Raspberry Pi Zero 2 W** with a soldered GPIO header (you might as well purchase the Raspberry Pi Zero 2 WH), or alternatively an **Orange Pi Zero 2W** (the 1 GB version is enough; its wiring and preparation differ slightly, see below).
-- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot has drivers for the buttons of the *Anker PowerConf S330* and the *RayBit* USB speakerphone (volume up/down only); enable the matching one in the settings.
+- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot uses the first USB sound card automatically, and the volume buttons of most speakerphones work without a driver (the S330's and the RayBit's do). For the *Anker PowerConf S330* there is an optional driver in the settings that adds its hang-up button and call/mute lights. After changing the speakerphone, restart NanoBot (the *Restart NanoBot* button on the *System* page, or a reboot) so that it uses the new one.
 - 5mm round common cathode **RGB LEDs** for the robot eyes.
 - Multicoloured 28AWG (ideally silicone) **cables**.
 - For making the custom length connector cables, a kit of several female **Dupont 2.54 mm pitch 1-Pin connectors** such as [these](https://www.amazon.co.uk/dp/B096DC1J3X) and an equivalent crimping tool such as [this one](https://www.amazon.co.uk/dp/B01N4L8QMW).
@@ -141,7 +143,7 @@ Follow **one** of the two parts below, for your board.
 
 5. Reboot.
 
-6. You can now connect the USB sound card to the USB port and use the `alsamixer` command to check if it is detected and if everything looks right. You should also adjust the mic sensitivity.
+6. You can now connect the USB sound card to the USB port and use the `alsamixer` command (F6 selects the card, F4 shows the capture controls) to check that it is detected and to set the microphone level. A new speakerphone may start with its microphone at 0, and then NanoBot hears nothing. Save the levels with `sudo alsactl store`. No other sound configuration is needed: NanoBot uses the first USB sound card by itself.
 
 7. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
 
@@ -184,7 +186,7 @@ Use this part instead of *Step 2a* when running on an Orange Pi Zero 2W. The ite
    overlays=pwm1-pi11 pwm2-pi12
    ```
 
-   The available overlays are the files `/boot/dtb/allwinner/overlay/sun50i-h616-pwm*.dtbo`. The change takes effect after the reboot in item 7.
+   The available overlays are the files `/boot/dtb/allwinner/overlay/sun50i-h616-pwm*.dtbo`. The change takes effect after the reboot in item 6.
 
 4. Disable WiFi power saving, which otherwise causes network drops while the device is idle. If the image uses NetworkManager (`/etc/NetworkManager` exists), create the file `/etc/NetworkManager/conf.d/99-nanobot-wifi.conf` with the content:
 
@@ -196,47 +198,12 @@ Use this part instead of *Step 2a* when running on an Orange Pi Zero 2W. The ite
 
    On images without NetworkManager skip this step.
 
-5. Let NanoBot and the wake-word engine share the microphone. By default the sound card is opened exclusively, so the wake-word recorder fails with `PvRecorder runtime error` as soon as a conversation has opened the microphone. Connect the USB sound card (or speakerphone), find its card name with `aplay -l` (for the *Anker PowerConf S330* it is `S330`) and edit `/etc/asound.conf`, setting the content below (the example is for the S330, whose capture device only supports `S16_LE`, 2 channels, 48000 Hz):
+5. Connect the USB speakerphone (or sound card) and check that it is listed by `aplay -l`. No sound configuration is needed: NanoBot uses the first USB sound card by itself and leaves the on-board audio alone. Do not create an `/etc/asound.conf`; a default device defined there overrides NanoBot's choice.
+   Then run `alsamixer`, press F6 to select the USB card and F4 for the capture controls, and set the microphone level. A new speakerphone may start with its microphone at 0, and then NanoBot hears nothing. Save the levels with `sudo alsactl store`.
 
-   ```
-   pcm.nanobot_in {
-       type dsnoop
-       ipc_key 5978293
-       slave {
-           pcm "hw:S330,0"
-           format S16_LE
-           rate 48000
-           channels 2
-       }
-   }
-   
-   pcm.!default {
-       type asym
-       playback.pcm {
-           type hw
-           card S330
-       }
-       capture.pcm {
-           type plug
-           slave.pcm "nanobot_in"
-       }
-   }
-   
-   ctl.!default {
-       type hw
-       card S330
-   }
-   ```
+6. Reboot (`sudo reboot`), then check that the directory `/sys/class/pwm/pwmchip0` exists (item 3).
 
-   For a different USB sound card, find its capture format with `arecord -D hw:<card>,0 --dump-hw-params -d 1 /dev/null` (stop NanoBot first, the card must be free), and adjust the `card` names and the `slave` settings accordingly.
-   Verify that two recordings can run at once: `arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null & arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null`
-   Then run `alsamixer` (press F6 to select the sound card) to check that the card is detected and adjust the microphone sensitivity.
-
-6. The Orange Pi also has an on-board audio codec and an HDMI audio device that cannot capture from a microphone. ALSA may log `unable to open slave` lines for them. These messages are harmless.
-
-7. Reboot (`sudo reboot`), then check that the directory `/sys/class/pwm/pwmchip0` exists (item 3).
-
-8. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
+7. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
 
    ```
    curl -sSL https://dot.net/v1/dotnet-install.sh | sudo TMPDIR=/var/tmp bash /dev/stdin --install-dir /opt/dotnet10 --channel 10.0
@@ -244,7 +211,7 @@ Use this part instead of *Step 2a* when running on an Orange Pi Zero 2W. The ite
 
    The installer downloads about 200 MB into the temporary directory, hence `TMPDIR=/var/tmp` (on disk, since `/tmp` can be a small RAM disk).
 
-9. Register the .NET install location system-wide, so that the `NanoBot` executable finds .NET for every user (including `root` and `sudo`) without a `DOTNET_ROOT` environment variable:
+8. Register the .NET install location system-wide, so that the `NanoBot` executable finds .NET for every user (including `root` and `sudo`) without a `DOTNET_ROOT` environment variable:
 
    ```
    sudo mkdir -p /etc/dotnet
@@ -295,7 +262,7 @@ Notes:
 
 ### Step 4: Install NanoBot
 
-NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outputs, the speakerphone buttons and lights (hidraw), the web port 80, WiFi setup (`nmcli`) and shutdown/reboot without any further permission setup. Note that the management web page has no login, so anyone on the local network can use it.
+NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outputs, the speakerphone buttons and lights (`/dev/input` and hidraw), the web port 80, WiFi setup (`nmcli`) and shutdown/reboot without any further permission setup. Note that the management web page has no login, so anyone on the local network can use it.
 
 1. Download the latest `NanoBot-<version>-net10.0-linux-arm64.tar.gz` from the [releases page](https://github.com/samartzidis/NanoBot/releases) (e.g. copy its link and run `wget <link>` on the board) and extract it into `/home/pi/NanoBot`:
 
@@ -343,7 +310,7 @@ When NanoBot runs as a service, the *System* page has a *Restart NanoBot* button
 
 With the service running, open the web page at `http://<board name>` (e.g. `http://nanobot`) or the board's IP address (from your router's device list), on a phone or PC:
 
-1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the driver for your speakerphone if you have one (*Anker PowerConf S330 Driver* or *RayBit Speakerphone Driver*, for its buttons) and click **Save**. The optional *Web Search* plug-in also needs a Firecrawl API key here.
+1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the *Anker PowerConf S330 Driver* if you use that speakerphone and want its hang-up button and call/mute lights, and click **Save**. The optional *Web Search* plug-in also needs a Firecrawl API key here.
 2. **Agents** page: add an agent, give it a name, pick its **wake word** and **voice**, enable the plug-ins you want and click **Save**.
 3. Say the wake word (or press the button): the eyes turn orange, then green, and you can talk.
 
@@ -351,7 +318,7 @@ With the service running, open the web page at `http://<board name>` (e.g. `http
 
 Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`); the first installation is described in *Step 4: Install NanoBot*.
 
-Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its LED turns cyan), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, builds the new version in `/home/pi/NanoBot.new` (a copy of `/home/pi/NanoBot` with the new files copied over it), swaps it in by renaming the folders (the old one becomes `/home/pi/NanoBot.prev`) and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its eyes cycle through the rainbow colours), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, builds the new version in `/home/pi/NanoBot.new` (a copy of `/home/pi/NanoBot` with the new files copied over it), swaps it in by renaming the folders (the old one becomes `/home/pi/NanoBot.prev`) and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
 
 Notes:
 
@@ -368,6 +335,8 @@ Notes:
   sudo rm -rf /home/pi/NanoBot && sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot
   sudo systemctl start NanoBot
   ```
+
+- Robots set up with an older version of this guide have an `/etc/asound.conf` that names the speakerphone (for example `S330`). NanoBot now chooses the USB sound card by itself, and that file overrides its choice (NanoBot logs a warning about it), so remove it with `sudo rm /etc/asound.conf` and restart NanoBot. With the file in place, NanoBot does not start once that speakerphone is unplugged or replaced.
 
 - Only newer releases can be installed from the page; the check asks the GitHub API, which allows 60 checks an hour per internet connection.
 

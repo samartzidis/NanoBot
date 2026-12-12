@@ -23,6 +23,9 @@ public class Program
     {            
         Console.OutputEncoding = Encoding.UTF8;
 
+        // Choose the USB sound card before any audio library opens ALSA's "default" device
+        var audioCardMessage = AlsaCardSelector.Apply();
+
         var host = Host.CreateDefaultBuilder(args)
             .UseSerilog((context, configuration) =>
             {
@@ -87,8 +90,9 @@ public class Program
                 services.AddSingleton<IS330DeviceService, S330DeviceService>();
                 services.AddHostedService<IS330DeviceService>(provider => provider.GetRequiredService<IS330DeviceService>());
 
-                services.AddSingleton<IRayBitDeviceService, RayBitDeviceService>();
-                services.AddHostedService<IRayBitDeviceService>(provider => provider.GetRequiredService<IRayBitDeviceService>());
+                // Volume buttons of any brand (Linux input events), always on
+                services.AddSingleton<IVolumeKeysService, VolumeKeysService>();
+                services.AddHostedService<IVolumeKeysService>(provider => provider.GetRequiredService<IVolumeKeysService>());
                 
                 services.AddSingleton<IGpioDeviceService, GpioDeviceService>();
                 services.AddHostedService<IGpioDeviceService>(provider => provider.GetRequiredService<IGpioDeviceService>());
@@ -124,6 +128,7 @@ public class Program
                 });
 
                 services.AddSingleton<AudioOutputEngine>();
+                services.AddSingleton<IVolumeAnnouncerService, VolumeAnnouncerService>();
                 services.AddSingleton<IUploadedImageStore, UploadedImageStore>();
                 services.AddSingleton<IRealtimeAgentFactory, RealtimeAgentFactory>();
                 services.AddSingleton<ILocalTtsService, LocalTtsService>();
@@ -172,6 +177,14 @@ public class Program
         var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
         var logger = host.Services.GetRequiredService<ILogger<Program>>();
         var bus = host.Services.GetRequiredService<IEventBus>();
+
+        // Logged before the host starts: the audio output device is opened during start-up
+        if (audioCardMessage != null)
+            logger.LogInformation(audioCardMessage);
+        var asoundConfWarning = AlsaCardSelector.GetAsoundConfWarning();
+        if (asoundConfWarning != null)
+            logger.LogWarning(asoundConfWarning);
+
         lifetime.ApplicationStopping.Register(() =>
         {
             logger.LogInformation("Application is stopping...");

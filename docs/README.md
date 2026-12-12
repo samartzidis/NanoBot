@@ -2,6 +2,10 @@
 
 <img src="logo.png" alt="NanoBot Logo" height="240"/>
 
+[![Release](https://img.shields.io/github/v/release/samartzidis/NanoBot)](https://github.com/samartzidis/NanoBot/releases/latest) [![Build](https://img.shields.io/github/actions/workflow/status/samartzidis/NanoBot/build.yml?branch=main&label=build)](https://github.com/samartzidis/NanoBot/actions/workflows/build.yml) [![License: MIT](https://img.shields.io/github/license/samartzidis/NanoBot)](../LICENSE)
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![OpenAI](https://img.shields.io/badge/OpenAI-Realtime_API-000000) ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-local_AI-005CED?logo=onnx&logoColor=white) ![React](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB) ![Raspberry Pi](https://img.shields.io/badge/Raspberry_Pi-Zero_2_W-A22846?logo=raspberrypi&logoColor=white) ![Orange Pi](https://img.shields.io/badge/Orange_Pi-Zero_2W-F07B00)
+
 **NanoBot** is a **real-time** AI chat robot oriented for **teaching assistance**. It can help with challenging questions on a wide range of subjects and serve as a live encyclopedia.
 
 Based on OpenAI's GPT-Realtime family of models, it maintains a highly responsive live conversational experience with the user. It can be interrupted by the user (barge-in) multiple times while speaking and accurately hold the live conversational state context.

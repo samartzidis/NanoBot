@@ -1,19 +1,22 @@
 # NanoBot
+
 <img src="logo.png" alt="NanoBot Logo" height="240"/>
 
-**NanoBot** is a Raspberry Pi powered **real-time** AI chat robot ideal for education and **teaching assistance**. It can answer or help clarify challenging questions on a wide range of subjects and serve as a live encyclopedia. 
+[![Release](https://img.shields.io/github/v/release/samartzidis/NanoBot)](https://github.com/samartzidis/NanoBot/releases/latest) [![Build](https://img.shields.io/github/actions/workflow/status/samartzidis/NanoBot/build.yml?branch=main&label=build)](https://github.com/samartzidis/NanoBot/actions/workflows/build.yml) [![License: MIT](https://img.shields.io/github/license/samartzidis/NanoBot)](../LICENSE)
 
-It has strong "real-time" interactive capabilities. It maintains a highly responsive live conversational experience with the user. It can be interrupted (barge-in) while speaking and still maintain the correct live conversation state context.
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![OpenAI](https://img.shields.io/badge/OpenAI-Realtime_API-000000) ![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-local_AI-005CED?logo=onnx&logoColor=white) ![React](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB) ![Raspberry Pi](https://img.shields.io/badge/Raspberry_Pi-Zero_2_W-A22846?logo=raspberrypi&logoColor=white) ![Orange Pi](https://img.shields.io/badge/Orange_Pi-Zero_2W-F07B00)
 
-It is optimised to run efficiently on the little CPU and RAM resources of the `Raspberry Pi Zero 2 W`, but can also run on desktop (Windows and Linux) for testing and development. Note that it requires a 64-bit ARM CPU so it will not run on the less capable Pi Zero 1, Pi 1 and Pi 2 devices.
+**NanoBot** is a **real-time** AI chat robot oriented for **teaching assistance**. It can help with challenging questions on a wide range of subjects and serve as a live encyclopedia.
 
-Its core AI capability is provided by the [OpenAI Platform](https://platform.openai.com/) so it requires an OpenAI user account and an associated API key token. It uses the custom plug-ins to enhance its AI capabilities and also the [ONNX](https://onnxruntime.ai/) engine with local AI inference models for fully offline wake-word detection and fully offline voice detection (VAD).
+Based on OpenAI's GPT-Realtime family of models, it maintains a highly responsive live conversational experience with the user. It can be interrupted by the user (barge-in) multiple times while speaking and accurately hold the live conversational state context.
 
-<a href="image-0.png"><img src="image-0.png" height="320" /></a> <a href="image-8.png"><img src="image-8.png" height="320" title="Model" /></a> 
+It is optimised to run efficiently on the small CPU and RAM resources of the `Raspberry Pi Zero 2 W` and similar cheap Linux oriented embedded devices. It can also run on desktop (Windows and Linux) for development.
 
-**Configuration Web page:**
+It includes several custom plug-ins to enhance its AI capabilities (calculators, web search, memories etc.). It locally runs an [ONNX](https://onnxruntime.ai/) runtime engine with privacy-oriented local models for a fully offline wake-word detection feature, a fully offline voice detection (VAD) feature and offline speech generation capabilities when it needs to generate voice while offline.
 
-<a href="image-2.png"><img src="image-2.png" width="320" title="System Config" /></a>
+[![NanoBot](image-0.png)](image-0.png)
+
+[![System Config](image-2.png "System Config")](image-2.png)
 
 **Real-time chat example:**
 
@@ -23,7 +26,7 @@ https://github.com/user-attachments/assets/f00467bd-f123-4fde-8da9-e328a8ddb24d
 
 ### Fully Local Wake-Word Engine
 
-The wake-word AI engine runs locally on the CPU (for privacy). It includes a set of preconfigured, selectable wake-words (alexa, hey_jarvis, hey_marvin, hey_mycroft) as part of the [NanoWakeWord](https://github.com/samartzidis/NanoWakeWord) engine that was especially developed for NanoBot. 
+The wake-word AI engine runs locally on the CPU (for privacy). It includes a set of preconfigured, selectable wake-words (alexa, hey_jarvis, hey_marvin, hey_mycroft) as part of the [NanoWakeWord](https://github.com/samartzidis/NanoWakeWord) engine that was especially developed for NanoBot.
 
 ### Fully Local Enterprise-Grade VAD Engine
 
@@ -37,19 +40,13 @@ It uses a realtime-class model for allowing highly responsive user interaction, 
 
 It self-controls its 2 RGB LEDs for changing eye colours via the Raspberry Pi *GPIO* interface, based on its status and current interaction with the user.
 
-### Other Features
+### Configuration Web Portal
 
-Optional plugin-based capabilities such as: 
-- Persistent memory (RAG memory plugin).
-- A scientific calculator plugin (for math operations).
-
-Controls its eyes colour and responds to various user commands such as: "turn off", "restart", "volume up/down", "volume 8" (ranging from 0-10), etc.
-
-Offers a Web configuration page for configuring it remotely from a mobile phone etc.
+A built-in web page (`http://nanobot` or the robot's IP address) for setting up and managing NanoBot from a phone or PC: device status and graphs, agents (wake word, voice, instructions, plugins), settings, software updates and restart, stored memories, picture upload from the phone camera, and logs.
 
 ## Operation
 
-It is activated by user configurable wake words or by pressing the *talk/hangup* button on its head. 
+It is activated by user configurable wake words or by pressing the *talk/hangup* button on its head.
 
 #### Eye Colours Legend
 
@@ -60,28 +57,36 @@ It is activated by user configurable wake words or by pressing the *talk/hangup*
 - **Green** - Live conversation is active. The robot is now listening and is ready to respond (a live Web socket connection is streaming further conversation over the internet to your OpenAI account).
 - **Flashing Green** - The robot is talking, using a Peak Level Meter visualisation.
 - **Blue** - The robot is invoking one of its internal plug-ins.
-- **Magenta** - The robot has no network connection and is in WiFi setup mode (see *WiFi Setup Mode Preparation* below).
+- **Magenta** - The robot has no network connection and is in WiFi setup mode (see *Connecting to a New WiFi Network* below).
+- **Cyan** - The robot is updating its software (see *Software Updates* below).
 - **Red** - An error has occurred. If it is a transient error, e.g. an external API timeout, it will automatically recover. If not, you may want to inspect the logs (via the management Web-page or the SSH).
 
-## Hardware Build Components and Specific Requirements
+#### Connecting to a New WiFi Network
 
-- A **Raspberry Pi Zero 2 W** with a soldered GPIO header (you might as well purchase the Raspberry Pi Zero 2 WH), or alternatively an **Orange Pi Zero 2W** (see *Orange Pi Zero 2W* below).
-- An **Anker PowerConf S330** speakerphone or a similar speakerphone with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot has drivers for the buttons of the *Anker PowerConf S330* and the *RayBit* USB speakerphone (volume up/down only); enable the matching one in the settings.
-- Optional but highly recommended - a **heatsink**. A recommended heatsink is [Geekworm Raspberry Pi Zero 2 W Heatsink](https://www.amazon.co.uk/dp/B09QMBCXLB). Ideally install it using the thermal heatsink paste option instead of the included heatsink pad.
+When NanoBot starts without a network connection (e.g. after a move), its eyes turn magenta and it says "Please set up network" and a 4-digit PIN. Join the WiFi network `NanoBot-XXXX` with a phone; the setup page opens by itself (otherwise browse to `http://10.42.0.1/wifi`). Choose your network, enter its password and the PIN: NanoBot says "Connected". Press the button to hear the PIN again, or to bring the setup network back if it has turned off after 5 minutes unused.
+
+The setup network is open, so the WiFi password you type crosses the air unencrypted, once.
+
+## Setup
+
+Follow steps 1 to 5 in order; step 2 has one part per board. Later updates are done from the web page (see *Software Updates*).
+
+### Step 1: Build the Hardware
+
+- A **Raspberry Pi Zero 2 W** with a soldered GPIO header (you might as well purchase the Raspberry Pi Zero 2 WH), or alternatively an **Orange Pi Zero 2W** (the 1 GB version is enough; its wiring and preparation differ slightly, see below).
+- A **speakerphone** with *acoustic echo cancellation* (AEC), or alternatively a plain USB headset connected directly to the board's USB port. NanoBot has drivers for the buttons of the *Anker PowerConf S330* and the *RayBit* USB speakerphone (volume up/down only); enable the matching one in the settings.
 - 5mm round common cathode **RGB LEDs** for the robot eyes.
 - Multicoloured 28AWG (ideally silicone) **cables**.
 - For making the custom length connector cables, a kit of several female **Dupont 2.54 mm pitch 1-Pin connectors** such as [these](https://www.amazon.co.uk/dp/B096DC1J3X) and an equivalent crimping tool such as [this one](https://www.amazon.co.uk/dp/B01N4L8QMW).
 - A **19mm momentary push-button** to place on the robot's head. E.g. [this one](https://www.amazon.co.uk/dp/B0DB2BYQKW).
 - A self tapping **M2 screws**. Specifically: 4x 13mm and 4x 11mm. You can also get one of [these sets](https://www.amazon.co.uk/dp/B09NDMWBC2).
-- 6x 220 Ω **resistors** for each one of the 2 RGB LEDs anode (+) pins.
+- 6x 220 Ω **resistors** for each one of the 2 RGB LEDs anode (\+) pins.
 
 Printing will take several hours but it's relatively straightforward. Supports are not required but use **brim** (build plate adhesion setting) to prevent warping at the edges. You will also need a regular **epoxy glue** to glue the parts together.
 
 A genuinely at least 2A and 5V power supply to power the board will be needed (micro-USB for the Raspberry Pi Zero 2 W, USB-C for the Orange Pi Zero 2W) (or weird failures will happen during operation if weaker power supply used).
 
-<a href="20260201205437.png"><img src="20260201205437.png" height="320" /></a> <a href="20260201205724.png"><img src="20260201205724.png" height="320" /></a>
-
-## GPIO Interface Hardware Connections
+#### Wiring: Raspberry Pi Zero 2 W
 
 - **Ground** (physical **Pin 34**) ⇒ Push **button** terminal 1 (of 2) and to the 2 RGB LED common cathode pins.
 - **GPIO 18** (physical **Pin 12**) ⇒ **Red** RGB LED pins via 220 Ω resistors. (Hardware PWM0)
@@ -89,9 +94,9 @@ A genuinely at least 2A and 5V power supply to power the board will be needed (m
 - **GPIO 16** (physical **Pin 36**) ⇒ **Blue** RGB LED pins via 220 Ω resistors. (Simple GPIO output, no PWM)
 - **GPIO 26** (physical **Pin 37**) ⇒ Push **button** terminal 2 (of 2).
 
-<a href="pi0-pinout.png"><img src="pi0-pinout.png" height="320" title="Pi0 Pinout" /></a>
+[![Pi0 Pinout](pi0-pinout.png "Pi0 Pinout")](pi0-pinout.png)
 
-### Orange Pi Zero 2W
+#### Wiring: Orange Pi Zero 2W
 
 NanoBot also runs on the **Orange Pi Zero 2W** (it is detected automatically from `/proc/device-tree/model`). The wiring is the same as on the Raspberry Pi, except that the red and green LED pins are different (the blue LED and the button are on the same physical pins):
 
@@ -101,201 +106,274 @@ NanoBot also runs on the **Orange Pi Zero 2W** (it is detected automatically fro
 - **PC12** (physical **Pin 36**) ⇒ **Blue** RGB LED pins via 220 Ω resistors. (Simple GPIO output, no PWM)
 - **PI16** (physical **Pin 37**) ⇒ Push **button** terminal 2 (of 2).
 
-<a href="orangepi-zero2w-pinout.png"><img src="orangepi-zero2w-pinout.png" height="320" title="Orange Pi Zero 2W Pinout" /></a>
+[![Orange Pi Zero 2W Pinout](orangepi-zero2w-pinout.png "Orange Pi Zero 2W Pinout")](orangepi-zero2w-pinout.png)
 
-## Raspberry Pi OS Platform Preparation
+### Step 2: Prepare the Board
 
-1. Install the latest [Raspberry Pi OS Lite (64-bit)](https://www.raspberrypi.com/software/operating-systems/) Operating System, currently Debian version: 12 (bookworm), on the `Raspberry Pi Zero 2 W` device configuring WiFi network connectivity with internet access. Use the [Raspberry Pi Imager](https://www.raspberrypi.com/software/).
+Follow **one** of the two parts below, for your board.
+
+#### Step 2a: Raspberry Pi Zero 2 W
+
+1. Install the latest [Raspberry Pi OS Lite (64-bit)](https://www.raspberrypi.com/software/operating-systems/) Operating System, at the time of writing: Debian version: 12 (bookworm), on the `Raspberry Pi Zero 2 W` device configuring WiFi network connectivity with internet access. Use the [Raspberry Pi Imager](https://www.raspberrypi.com/software/), and set the hostname to `nanobot` in its settings, so that the web page is at `http://nanobot`.
+
 2. After finishing installation, SSH to the Pi and install the required OS packages via:
-    `sudo apt-get install -y libasound2-dev espeak-ng iw`
+   `sudo apt-get install -y libasound2-dev espeak-ng iw`
+
 3. Disable the Raspberry Pi on-board audio functionality and enable the pwm overlay:
-    Edit: `/boot/firmware/config.txt`
-    Add these lines in the end: 
-    ```
-    dtoverlay=vc4-kms-v3d,noaudio
-    dtoverlay=pwm-2chan
-    gpu_mem=16
-    ```
-    (`gpu_mem=16` minimises the memory reserved for the GPU, leaving more RAM for NanoBot.)
-4. Edit: `/etc/NetworkManager/NetworkManager.conf` and add the lines: 
-    ```
-    [connection]
-    # Values are 0 (use default), 1 (ignore/don't touch), 2 (disable) or 3 (enable).
-    wifi.powersave = 2
-    ```
+   Edit: `/boot/firmware/config.txt`
+   Add these lines in the end:
+
+   ```
+   dtoverlay=vc4-kms-v3d,noaudio
+   dtoverlay=pwm-2chan
+   gpu_mem=16
+   ```
+
+   (`gpu_mem=16` minimises the memory reserved for the GPU, leaving more RAM for NanoBot.)
+
+4. Edit: `/etc/NetworkManager/NetworkManager.conf` and add the lines:
+
+   ```
+   [connection]
+   # Values are 0 (use default), 1 (ignore/don't touch), 2 (disable) or 3 (enable).
+   wifi.powersave = 2
+   ```
+
 5. Reboot.
+
 6. You can now connect the USB sound card to the USB port and use the `alsamixer` command to check if it is detected and if everything looks right. You should also adjust the mic sensitivity.
-7. Install the .NET 10 platform in the `/opt/dotnet10` directory, by following the official installation guides for the Raspberry Pi (e.g. https://learn.microsoft.com/en-us/dotnet/iot/deployment), or with the install script shown in step 8 of the Orange Pi section below.
+
+7. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
+
+   ```
+   curl -sSL https://dot.net/v1/dotnet-install.sh | sudo TMPDIR=/var/tmp bash /dev/stdin --install-dir /opt/dotnet10 --channel 10.0
+   ```
+
+   The installer downloads about 200 MB into the temporary directory, hence `TMPDIR=/var/tmp` (on disk). See also the official guide: https://learn.microsoft.com/en-us/dotnet/iot/deployment.
+
 8. Register the .NET install location system-wide, so that the `NanoBot` executable finds .NET for every user (including `root` and `sudo`) without a `DOTNET_ROOT` environment variable:
+
    ```
    sudo mkdir -p /etc/dotnet
    echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
    ```
+
    Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile`.
 
-## Orange Pi Zero 2W Platform Preparation
+#### Step 2b: Orange Pi Zero 2W
 
-Use this section instead of *Raspberry Pi OS Platform Preparation* when running on an Orange Pi Zero 2W. The steps below assume NanoBot runs as `root` (as in the service file in *Software Installation and Configuration*).
+Use this part instead of *Step 2a* when running on an Orange Pi Zero 2W. The items below assume NanoBot runs as `root` (as in the service file in *Step 4*).
 
 1. Install one of the two supported **Armbian** images for the Zero 2W and configure WiFi network connectivity with internet access:
-    - **Ubuntu 26.04 "resolute"**, Minimal (CLI), or
-    - **Debian 13 "trixie"**, Minimal (CLI).
 
-    *Hint:* on a fresh Armbian image you can SSH in with the default login `root` / `1234`. The first login forces you to set a new root password and offers to create a regular user, so create `pi` there. Make sure a user named `pi` exists and is allowed to use `sudo` (create it with `sudo adduser pi && sudo usermod -aG sudo pi` if the image has none). The remaining steps are done over SSH.
+   - **Ubuntu 26.04 "resolute"**, Minimal (CLI), or
+   - **Debian 13 "trixie"**, Minimal (CLI).
+
+   *Hint:* on a fresh Armbian image you can SSH in with the default login `root` / `1234`. The first login forces you to set a new root password and offers to create a regular user, so create `pi` there. Make sure a user named `pi` exists and is allowed to use `sudo` (create it with `sudo adduser pi && sudo usermod -aG sudo pi` if the image has none). The remaining steps are done over SSH.
+
+   Name the board `nanobot`, so that the web page is at `http://nanobot`: run `sudo hostnamectl set-hostname nanobot` and replace the old name with `nanobot` in `/etc/hosts`.
+
 2. Install the required OS packages:
-    `sudo apt-get update && sudo apt-get install -y libasound2-dev espeak-ng gpiod iw curl ca-certificates`
-    NanoBot talks to the GPIO chip through **libgpiod 2.x** (the library file `libgpiod.so.3`, Debian package `libgpiod3`). Check with: `ldconfig -p | grep gpiod`, and install `libgpiod3` if it is missing. NanoBot uses `/dev/gpiochip1`: on this board `gpiochip0` is the small 32-line PL bank and `gpiochip1` (`300b000.pinctrl`) is the main 288-line controller (check with `gpiodetect`).
+   `sudo apt-get update && sudo apt-get install -y libasound2-dev espeak-ng gpiod iw curl ca-certificates`
+   NanoBot talks to the GPIO chip through **libgpiod 2.x** (the library file `libgpiod.so.3`, Debian package `libgpiod3`). Check with: `ldconfig -p | grep gpiod`, and install `libgpiod3` if it is missing. NanoBot uses `/dev/gpiochip1`: on this board `gpiochip0` is the small 32-line PL bank and `gpiochip1` (`300b000.pinctrl`) is the main 288-line controller (check with `gpiodetect`).
+
 3. Make sure the hardware PWM outputs for the red and green LEDs (`PWM1` on PI11 and `PWM2` on PI12) are enabled in the device-tree overlay configuration. When enabled, the directory `/sys/class/pwm/pwmchip0` exists; if it does, skip this step. Otherwise edit `/boot/armbianEnv.txt` and make sure the `overlays=` line lists `pwm1-pi11 pwm2-pi12` (add the line if there is none), for example:
-    ```
-    overlay_prefix=sun50i-h616
-    overlays=pwm1-pi11 pwm2-pi12
-    ```
-    The available overlays are the files `/boot/dtb/allwinner/overlay/sun50i-h616-pwm*.dtbo`. The change takes effect after the reboot in step 7.
+
+   ```
+   overlay_prefix=sun50i-h616
+   overlays=pwm1-pi11 pwm2-pi12
+   ```
+
+   The available overlays are the files `/boot/dtb/allwinner/overlay/sun50i-h616-pwm*.dtbo`. The change takes effect after the reboot in item 7.
+
 4. Disable WiFi power saving, which otherwise causes network drops while the device is idle. If the image uses NetworkManager (`/etc/NetworkManager` exists), create the file `/etc/NetworkManager/conf.d/99-nanobot-wifi.conf` with the content:
-    ```
-    [connection]
-    # Values are 0 (use default), 1 (ignore/don't touch), 2 (disable) or 3 (enable).
-    wifi.powersave = 2
-    ```
-    On images without NetworkManager skip this step.
+
+   ```
+   [connection]
+   # Values are 0 (use default), 1 (ignore/don't touch), 2 (disable) or 3 (enable).
+   wifi.powersave = 2
+   ```
+
+   On images without NetworkManager skip this step.
+
 5. Let NanoBot and the wake-word engine share the microphone. By default the sound card is opened exclusively, so the wake-word recorder fails with `PvRecorder runtime error` as soon as a conversation has opened the microphone. Connect the USB sound card (or speakerphone), find its card name with `aplay -l` (for the *Anker PowerConf S330* it is `S330`) and edit `/etc/asound.conf`, setting the content below (the example is for the S330, whose capture device only supports `S16_LE`, 2 channels, 48000 Hz):
-    ```
-    pcm.nanobot_in {
-        type dsnoop
-        ipc_key 5978293
-        slave {
-            pcm "hw:S330,0"
-            format S16_LE
-            rate 48000
-            channels 2
-        }
-    }
 
-    pcm.!default {
-        type asym
-        playback.pcm {
-            type hw
-            card S330
-        }
-        capture.pcm {
-            type plug
-            slave.pcm "nanobot_in"
-        }
-    }
+   ```
+   pcm.nanobot_in {
+       type dsnoop
+       ipc_key 5978293
+       slave {
+           pcm "hw:S330,0"
+           format S16_LE
+           rate 48000
+           channels 2
+       }
+   }
+   
+   pcm.!default {
+       type asym
+       playback.pcm {
+           type hw
+           card S330
+       }
+       capture.pcm {
+           type plug
+           slave.pcm "nanobot_in"
+       }
+   }
+   
+   ctl.!default {
+       type hw
+       card S330
+   }
+   ```
 
-    ctl.!default {
-        type hw
-        card S330
-    }
-    ```
-    For a different USB sound card, find its capture format with `arecord -D hw:<card>,0 --dump-hw-params -d 1 /dev/null` (stop NanoBot first, the card must be free), and adjust the `card` names and the `slave` settings accordingly.
-    Verify that two recordings can run at once: `arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null & arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null`
-    Then run `alsamixer` (press F6 to select the sound card) to check that the card is detected and adjust the microphone sensitivity.
+   For a different USB sound card, find its capture format with `arecord -D hw:<card>,0 --dump-hw-params -d 1 /dev/null` (stop NanoBot first, the card must be free), and adjust the `card` names and the `slave` settings accordingly.
+   Verify that two recordings can run at once: `arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null & arecord -D default -f S16_LE -r 16000 -c 1 -d 5 /dev/null`
+   Then run `alsamixer` (press F6 to select the sound card) to check that the card is detected and adjust the microphone sensitivity.
+
 6. The Orange Pi also has an on-board audio codec and an HDMI audio device that cannot capture from a microphone. ALSA may log `unable to open slave` lines for them. These messages are harmless.
-7. Reboot (`sudo reboot`), then check that the directory `/sys/class/pwm/pwmchip0` exists (step 3).
+
+7. Reboot (`sudo reboot`), then check that the directory `/sys/class/pwm/pwmchip0` exists (item 3).
+
 8. Install the .NET 10 SDK in the `/opt/dotnet10` directory (the SDK includes the .NET and ASP.NET Core runtimes that NanoBot needs):
-    ```
-    curl -sSL https://dot.net/v1/dotnet-install.sh | sudo TMPDIR=/var/tmp bash /dev/stdin --install-dir /opt/dotnet10 --channel 10.0
-    ```
-    The installer downloads about 200 MB into the temporary directory, hence `TMPDIR=/var/tmp` (on disk, since `/tmp` can be a small RAM disk).
+
+   ```
+   curl -sSL https://dot.net/v1/dotnet-install.sh | sudo TMPDIR=/var/tmp bash /dev/stdin --install-dir /opt/dotnet10 --channel 10.0
+   ```
+
+   The installer downloads about 200 MB into the temporary directory, hence `TMPDIR=/var/tmp` (on disk, since `/tmp` can be a small RAM disk).
+
 9. Register the .NET install location system-wide, so that the `NanoBot` executable finds .NET for every user (including `root` and `sudo`) without a `DOTNET_ROOT` environment variable:
-    ```
-    sudo mkdir -p /etc/dotnet
-    echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
-    ```
-    Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile` and check after logging in again with `dotnet --info`.
 
-## WiFi Setup Mode Preparation
+   ```
+   sudo mkdir -p /etc/dotnet
+   echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
+   ```
 
-When NanoBot starts and has no network connection within about 10 seconds (e.g. it was moved to a new place, or the WiFi password changed), it starts its own open WiFi network named `NanoBot-XXXX` (the last 4 characters of its WiFi MAC address), turns its eyes magenta and, instead of "I'm ready", says "Please set up network" and then a 4-digit PIN twice. Join that network with a phone (it has no password): the WiFi setup page opens by itself (otherwise browse to `http://10.42.0.1/wifi`). Choose the network NanoBot should join, enter its password and NanoBot's PIN. NanoBot then switches networks and says "Connected" (its address is in the router's device list, or try `http://nanobot`). If it cannot connect it says "Connection failed" and brings its setup network back, where the setup page shows what went wrong. Pressing the button (or saying a wake word, if an agent is already set up) while in setup mode repeats the PIN; after 5 wrong PINs NanoBot makes a new one and says it.
+   Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile` and check after logging in again with `dotnet --info`.
 
-The setup network turns itself off after 5 minutes without use (no setup page open). NanoBot then keeps trying its saved networks; pressing the button (or saying a wake word) while it is still offline starts the setup network again. The button works on a new device that has no agents, and so no wake word, yet. Only start-up is checked: if the network drops while NanoBot is running, it simply reconnects when the network is back, and does not start its setup network. To change networks, restart NanoBot (e.g. unplug and replug it). In setup mode only the setup page is reachable; the rest of the management web page is blocked.
+### Step 3: Prepare WiFi Setup Mode
 
-The setup network is open because the Orange Pi Zero 2W's WiFi chip cannot run a password-protected one. The PIN stops others nearby from changing NanoBot's network, but the WiFi password typed on the setup page crosses the air unencrypted, once, while NanoBot is set up.
+For both boards. When NanoBot starts without a network connection (e.g. after it was moved), it starts its own WiFi network where you can choose a new one from a phone (see *Connecting to a New WiFi Network* under *Operation*). Without these steps it cannot start that network.
 
 WiFi setup mode needs NetworkManager (the default on Raspberry Pi OS and Armbian) and runs only on the Raspberry Pi and the Orange Pi. It is on by default; to turn it off, set `"WifiSetupEnabled": false` in `appsettings.user.json`. To prepare the device:
 
 1. Install `dnsmasq-base`, which NetworkManager uses to hand out addresses on the setup network (do **not** install the full `dnsmasq` package, which starts a conflicting system service):
-    `sudo apt-get install -y dnsmasq-base`
+   `sudo apt-get install -y dnsmasq-base`
+
 2. Make phones open the setup page by themselves, by answering every name lookup on the setup network with NanoBot's address. Create the file `/etc/NetworkManager/dnsmasq-shared.d/nanobot-captive.conf` with the content:
-    ```
-    address=/#/10.42.0.1
-    ```
+
+   ```
+   address=/#/10.42.0.1
+   ```
+
 3. Optional, only if neither `iptables` nor `nft` is installed (check with `command -v iptables nft`, as on the Armbian images): tell NetworkManager not to set up firewall rules for the setup network (it does not share an internet connection anyway). Without this the setup network still works; NetworkManager just logs `iptables: error executing command` warnings. Create the file `/etc/NetworkManager/conf.d/98-nanobot-firewall.conf` with the content:
-    ```
-    [main]
-    firewall-backend=none
-    ```
-4. Make sure the WiFi country is set (`iw reg get` must not show `country 00`); on the Raspberry Pi set it with `sudo raspi-config` (*Localisation Options* -> *WLAN Country*). The setup network cannot start without it.
+
+   ```
+   [main]
+   firewall-backend=none
+   ```
+
+4. Make sure the WiFi country is set (`iw reg get` must not show `country 00`); on the Raspberry Pi set it with `sudo raspi-config` (*Localisation Options* -\> *WLAN Country*). The setup network cannot start without it.
+
 5. Restart NetworkManager: `sudo systemctl restart NetworkManager`.
 
 Notes:
+
+- Only start-up is checked: if the network drops while NanoBot is running, it reconnects when the network is back and does not start its setup network. To change networks, restart NanoBot (e.g. unplug and replug it).
+
 - NanoBot creates two NetworkManager profiles of its own: `nanobot-setup` (the setup network, never started automatically by NetworkManager) and, briefly while trying a network, `nanobot-candidate`. A network chosen on the setup page is saved under its own name, replacing older profiles for the same network only once the new password has worked. Other saved networks are left alone.
+
 - On Armbian/Ubuntu images NetworkManager stores the saved networks as netplan files (`/etc/netplan/90-NM-*.yaml`); do not edit them by hand while NanoBot manages WiFi.
+
 - A phone with *Private DNS* turned on may not open the setup page by itself; browse to `http://10.42.0.1/wifi`.
+
 - With NanoBot on its setup network you can still reach it over SSH from a laptop joined to that network: `ssh pi@10.42.0.1`.
+
 - A board connected by ethernet counts as online and never starts the setup network.
 
-## Software Installation and Configuration
+### Step 4: Install NanoBot
 
 NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outputs, the speakerphone buttons and lights (hidraw), the web port 80, WiFi setup (`nmcli`) and shutdown/reboot without any further permission setup. Note that the management web page has no login, so anyone on the local network can use it.
 
-1. Create the directory `/home/pi/NanoBot` and copy/extract the release build files there.
-2. Check if NanoBot works when running from the console by running: `sudo ./NanoBot` (press Ctrl+C to stop it). Once the service is installed, stop it first (`sudo systemctl stop NanoBot`), since only one NanoBot can use the microphone, the LEDs and port 80 at a time.
+1. Download the latest `NanoBot-<version>-net10.0-linux-arm64.tar.gz` from the [releases page](https://github.com/samartzidis/NanoBot/releases) (e.g. copy its link and run `wget <link>` on the board) and extract it into `/home/pi/NanoBot`:
+
+   ```
+   sudo mkdir -p /home/pi/NanoBot
+   sudo tar -xzf NanoBot-*-linux-arm64.tar.gz -C /home/pi/NanoBot
+   ```
+
+2. Check if NanoBot works when running from the console by running: `sudo ./NanoBot` (press Ctrl\+C to stop it). Once the service is installed, stop it first (`sudo systemctl stop NanoBot`), since only one NanoBot can use the microphone, the LEDs and port 80 at a time.
+
 3. Now install NanoBot as a service. Create and edit the file `/etc/systemd/system/NanoBot.service` with the following content:
-    ```
-    [Unit]
-    Description=NanoBot service
-    After=network-online.target
-    Wants=network-online.target
-    StartLimitIntervalSec=0
 
-    [Service]
-    ExecStart=/home/pi/NanoBot/NanoBot
-    WorkingDirectory=/home/pi/NanoBot/
-    Restart=on-failure
-    RestartSec=5
+   ```
+   [Unit]
+   Description=NanoBot service
+   After=network-online.target
+   Wants=network-online.target
+   StartLimitIntervalSec=0
+   
+   [Service]
+   ExecStart=/home/pi/NanoBot/NanoBot
+   WorkingDirectory=/home/pi/NanoBot/
+   Restart=on-failure
+   RestartSec=5
+   
+   [Install]
+   WantedBy=default.target
+   ```
 
-    [Install]
-    WantedBy=default.target
-    ```
-    With no `User=` line, the service runs as `root`. The service finds .NET through `/etc/dotnet/install_location` (see the platform preparation sections), so it needs no `DOTNET_ROOT` setting.
+   With no `User=` line, the service runs as `root`. The service finds .NET through `/etc/dotnet/install_location` (see *Step 2*), so it needs no `DOTNET_ROOT` setting.
+
 4. Enable and start the `NanoBot` service:
-    ```
-    sudo systemctl daemon-reload
-    sudo systemctl enable NanoBot.service
-    sudo systemctl start NanoBot
-    ```
+
+   ```
+   sudo systemctl daemon-reload
+   sudo systemctl enable NanoBot.service
+   sudo systemctl start NanoBot
+   ```
 
 Always run NanoBot as `root` (by the service or with `sudo`). The files it creates in its directory (logs, `memories.json`, `appsettings.user.json`) belong to `root`, so running it without `sudo` fails to write them.
 
 When NanoBot runs as a service, the *System* page has a *Restart NanoBot* button, which restarts the service (`systemctl restart`) without SSH.
 
+### Step 5: First Configuration
+
+With the service running, open the web page at `http://<board name>` (e.g. `http://nanobot`) or the board's IP address (from your router's device list), on a phone or PC:
+
+1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the driver for your speakerphone if you have one (*Anker PowerConf S330 Driver* or *RayBit Speakerphone Driver*, for its buttons) and click **Save**. The optional *Web Search* plug-in also needs a Firecrawl API key here.
+2. **Agents** page: add an agent, give it a name, pick its **wake word** and **voice**, enable the plug-ins you want and click **Save**.
+3. Say the wake word (or press the button): the eyes turn orange, then green, and you can talk.
+
 ## Software Updates
 
-Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`). For a first installation, extract it into `/home/pi/NanoBot` (`tar -xzf <bundle> -C /home/pi/NanoBot`).
+Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`); the first installation is described in *Step 4: Install NanoBot*.
 
 Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its LED turns cyan), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, builds the new version in `/home/pi/NanoBot.new` (a copy of `/home/pi/NanoBot` with the new files copied over it), swaps it in by renaming the folders (the old one becomes `/home/pi/NanoBot.prev`) and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
 
 Notes:
+
 - Updating needs about 300 MB of free disk space (the download, the unpacked files and the new copy).
+
 - The running folder is never changed in place, so a power cut during an update leaves either the old or the new version complete. Only if it hits the instant of the swap is `/home/pi/NanoBot` missing; then finish the swap over SSH with `sudo mv /home/pi/NanoBot.new /home/pi/NanoBot` (or put the old version back with `sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot`) and reboot.
+
 - An update is offered only if the .NET runtime it was built for is installed (`net10.0` needs the .NET 10 ASP.NET Core runtime). A release for a newer .NET version shows what to install first.
+
 - The updater's log: `sudo journalctl -u nanobot-update`. If the new version does not start, put the previous one back over SSH:
-    ```
-    sudo systemctl stop NanoBot
-    sudo rm -rf /home/pi/NanoBot && sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot
-    sudo systemctl start NanoBot
-    ```
+
+  ```
+  sudo systemctl stop NanoBot
+  sudo rm -rf /home/pi/NanoBot && sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot
+  sudo systemctl start NanoBot
+  ```
+
 - Only newer releases can be installed from the page; the check asks the GitHub API, which allows 60 checks an hour per internet connection.
 
-## License and Acknowledgements
+## License
 
 NanoBot is licensed under the [MIT license](../LICENSE).
-
-The NanoBot [NanoWakeWord](https://github.com/samartzidis/NanoWakeWord) wake-word detection engine is powered by the [ONNX Runtime](https://onnxruntime.ai/) and was based on the [openWakeWord](https://github.com/dscripka/openWakeWord) project.
-
-The NanoBot 3d printable shell was remixed from the _Wee-bo_ robot model by _Sparrows89_.
 
 ## Disclaimer
 
@@ -303,3 +381,10 @@ This software and documentation are provided "as-is" without any warranties, exp
 
 Use of this software is at your own risk. The authors and contributors assume no responsibility for any damage, injury, or loss that may result from the use, misuse, or inability to use this software or the associated hardware components.
 
+NanoBot is not a toy and is not designed for children. It must only be used under adult supervision. NanoBot uses a third-party AI service (OpenAI) whose responses may be inaccurate, inappropriate or harmful. You are responsible for your own OpenAI account and for complying with OpenAI's terms and any data-protection laws that apply to you.
+
+## Acknowledgements
+
+The NanoBot [NanoWakeWord](https://github.com/samartzidis/NanoWakeWord) wake-word detection engine is powered by the [ONNX Runtime](https://onnxruntime.ai/) and was based on the [openWakeWord](https://github.com/dscripka/openWakeWord) project.
+
+The NanoBot 3d printable shell was remixed from the _Wee-bo_ robot model by _Sparrows89_.

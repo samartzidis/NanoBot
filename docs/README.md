@@ -264,14 +264,16 @@ Notes:
 
 NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outputs, the speakerphone buttons and lights (`/dev/input` and hidraw), the web port 80, WiFi setup (`nmcli`) and shutdown/reboot without any further permission setup. Note that the management web page has no login, so anyone on the local network can use it.
 
-1. Download the latest `NanoBot-<version>-net10.0-linux-arm64.tar.gz` from the [releases page](https://github.com/samartzidis/NanoBot/releases) (e.g. copy its link and run `wget <link>` on the board) and extract it into `/home/pi/NanoBot`:
+1. Download the latest `NanoBot-<version>-net10.0-linux-arm64.tar.gz` from the [releases page](https://github.com/samartzidis/NanoBot/releases) (e.g. copy its link and run `wget <link>` on the board) and extract it into `/opt/NanoBot`:
 
    ```
-   sudo mkdir -p /home/pi/NanoBot
-   sudo tar -xzf NanoBot-*-linux-arm64.tar.gz -C /home/pi/NanoBot
+   sudo mkdir -p /opt/NanoBot
+   sudo tar -xzf NanoBot-*-linux-arm64.tar.gz -C /opt/NanoBot
    ```
 
-2. Check if NanoBot works when running from the console by running: `sudo ./NanoBot` (press Ctrl\+C to stop it). Once the service is installed, stop it first (`sudo systemctl stop NanoBot`), since only one NanoBot can use the microphone, the LEDs and port 80 at a time.
+   The folder belongs to `root`, like the service that runs from it, so only `root` can change the program NanoBot runs. Use `sudo` to edit files there (e.g. `sudo nano /opt/NanoBot/appsettings.local.yaml`).
+
+2. Check if NanoBot works when running from the console by running: `cd /opt/NanoBot && sudo ./NanoBot` (press Ctrl\+C to stop it). Once the service is installed, stop it first (`sudo systemctl stop NanoBot`), since only one NanoBot can use the microphone, the LEDs and port 80 at a time.
 
 3. Now install NanoBot as a service. Create and edit the file `/etc/systemd/system/NanoBot.service` with the following content:
 
@@ -283,8 +285,8 @@ NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outpu
    StartLimitIntervalSec=0
    
    [Service]
-   ExecStart=/home/pi/NanoBot/NanoBot
-   WorkingDirectory=/home/pi/NanoBot/
+   ExecStart=/opt/NanoBot/NanoBot
+   WorkingDirectory=/opt/NanoBot/
    Restart=on-failure
    RestartSec=5
    
@@ -318,13 +320,13 @@ With the service running, open the web page at `http://<board name>` (e.g. `http
 
 Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`); the first installation is described in *Step 4: Install NanoBot*.
 
-Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its eyes cycle through the rainbow colours), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, builds the new version in `/home/pi/NanoBot.new` (a copy of `/home/pi/NanoBot` with the new files copied over it), swaps it in by renaming the folders (the old one becomes `/home/pi/NanoBot.prev`) and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its eyes cycle through the rainbow colours), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, builds the new version in `/opt/NanoBot.new` (a copy of `/opt/NanoBot` with the new files copied over it), swaps it in by renaming the folders (the old one becomes `/opt/NanoBot.prev`) and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
 
 Notes:
 
 - Updating needs about 300 MB of free disk space (the download, the unpacked files and the new copy).
 
-- The running folder is never changed in place, so a power cut during an update leaves either the old or the new version complete. Only if it hits the instant of the swap is `/home/pi/NanoBot` missing; then finish the swap over SSH with `sudo mv /home/pi/NanoBot.new /home/pi/NanoBot` (or put the old version back with `sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot`) and reboot.
+- The running folder is never changed in place, so a power cut during an update leaves either the old or the new version complete. Only if it hits the instant of the swap is `/opt/NanoBot` missing; then finish the swap over SSH with `sudo mv /opt/NanoBot.new /opt/NanoBot` (or put the old version back with `sudo mv /opt/NanoBot.prev /opt/NanoBot`) and reboot.
 
 - An update is offered only if the .NET runtime it was built for is installed (`net10.0` needs the .NET 10 ASP.NET Core runtime). A release for a newer .NET version shows what to install first.
 
@@ -332,11 +334,9 @@ Notes:
 
   ```
   sudo systemctl stop NanoBot
-  sudo rm -rf /home/pi/NanoBot && sudo mv /home/pi/NanoBot.prev /home/pi/NanoBot
+  sudo rm -rf /opt/NanoBot && sudo mv /opt/NanoBot.prev /opt/NanoBot
   sudo systemctl start NanoBot
   ```
-
-- Robots set up with an older version of this guide have an `/etc/asound.conf` that names the speakerphone (for example `S330`). NanoBot now chooses the USB sound card by itself, and that file overrides its choice (NanoBot logs a warning about it), so remove it with `sudo rm /etc/asound.conf` and restart NanoBot. With the file in place, NanoBot does not start once that speakerphone is unplugged or replaced.
 
 - Only newer releases can be installed from the page; the check asks the GitHub API, which allows 60 checks an hour per internet connection.
 

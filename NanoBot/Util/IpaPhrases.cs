@@ -13,6 +13,7 @@ public static class IpaPhrases
     public const string TurningOff = "tˈɜːnɪŋ maɪsˈɛlf ˈɒf";          // Turning myself off
     public const string Updating = "ʌpdˈeɪtɪŋ";                       // Updating
     public const string UpdateFailed = "ˈʌpdeɪt fˈeɪld";              // Update failed
+    public const string UpdateAvailable = "ˈʌpdeɪt ɐvˈeɪləbəl";       // Update available
     public const string PleaseSetUpNetwork = "plˈiːz sˈɛt ˌʌp nˈɛtwɜːk"; // Please set up network (said before the WiFi PIN at start-up, in place of "I am ready")
     public const string Connected = "kənˈɛktɪd";                      // Connected
     public const string ConnectionFailed = "kənˈɛkʃən fˈeɪld";        // Connection failed

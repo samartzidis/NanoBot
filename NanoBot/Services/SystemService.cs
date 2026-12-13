@@ -28,6 +28,7 @@ public class SystemService : BackgroundService, ISystemService
     private readonly ILocalTtsService _localTtsService;
     private readonly IWifiProvisioningService _wifiProvisioningService;
     private readonly IVolumeAnnouncerService _volumeAnnouncerService;
+    private readonly ISoftwareUpdateService _softwareUpdateService;
     private RealtimeAgent _realtimeAgent;
     private DateTime? _realtimeAgentCreatedAt;
     private DateTime? _realtimeAgentLastUsedAt;
@@ -42,6 +43,9 @@ public class SystemService : BackgroundService, ISystemService
     // The Realtime API closes a session after a maximum duration (60 minutes), so a session that is
     // never idle long enough to expire is still recycled before it can be cut off mid-conversation.
     private static readonly TimeSpan MaxRealtimeAgentAge = TimeSpan.FromMinutes(50);
+
+    // Longest the start-up update check may hold up "I'm ready".
+    private static readonly TimeSpan StartupUpdateCheckTimeout = TimeSpan.FromSeconds(5);
 
     // Images uploaded while no live session can take them; the agent drains this once its session is up.
     private readonly PendingImageQueue _pendingImages = new();
@@ -67,10 +71,12 @@ public class SystemService : BackgroundService, ISystemService
         ILocalTtsService localTtsService,
         IUploadedImageStore imageStore,
         IWifiProvisioningService wifiProvisioningService,
-        IVolumeAnnouncerService volumeAnnouncerService)
+        IVolumeAnnouncerService volumeAnnouncerService,
+        ISoftwareUpdateService softwareUpdateService)
     {
         _imageStore = imageStore;
         _volumeAnnouncerService = volumeAnnouncerService;
+        _softwareUpdateService = softwareUpdateService;
         _logger = logger;
         _appConfigMonitor = appConfigMonitor;
         _wakeWordService = wakeWordService;
@@ -236,7 +242,13 @@ public class SystemService : BackgroundService, ISystemService
             // Without a network a conversation cannot work: WiFi setup then says "Please set up network"
             // and the PIN instead of "I'm ready".
             if (!await WaitForWifiStartupCheckAsync(cancellationToken))
+            {
+                // "Update available" comes first, so "I'm ready" stays the last thing said before
+                // listening for the wake word starts.
+                if (await IsUpdateAvailableAsync(cancellationToken))
+                    await _localTtsService.SpeakIpaAsync(IpaPhrases.UpdateAvailable);
                 await _localTtsService.SpeakIpaAsync(IpaPhrases.ImReady);
+            }
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -358,6 +370,26 @@ public class SystemService : BackgroundService, ISystemService
                 }
             }
         }, cancellationToken);
+    }
+
+    // Whether a newer release that this installation can install is out. Capped, so a slow GitHub only
+    // delays "I'm ready" briefly; any failure counts as no update.
+    private async Task<bool> IsUpdateAvailableAsync(CancellationToken cancellationToken)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(StartupUpdateCheckTimeout);
+        try
+        {
+            var status = await _softwareUpdateService.CheckAsync(force: false, timeoutCts.Token);
+            if (status.CanInstall)
+                _logger.LogInformation($"Update available: {status.Latest.Version} (installed {status.CurrentVersion}).");
+            return status.CanInstall;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning($"Start-up update check skipped: {ex.Message}");
+            return false;
+        }
     }
 
     // Returns true when start-up went into WiFi setup mode. The wait is capped, so a stuck network

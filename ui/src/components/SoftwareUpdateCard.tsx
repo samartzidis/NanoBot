@@ -8,7 +8,6 @@ import { apiBaseUrl } from '../config';
 
 interface SoftwareRelease {
   version: string;
-  notes: string;
   publishedAt: string | null;
   htmlUrl: string | null;
   assetName: string | null;
@@ -204,13 +203,8 @@ const SoftwareUpdateCard: React.FC = () => {
                   New version available: <b>v{latest.version}</b>
                   {latest.publishedAt && ` (${new Date(latest.publishedAt).toLocaleDateString()})`}
                 </Typography>
-                {latest.notes && (
-                  <Typography component="div" variant="body2" sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>
-                    {latest.notes}
-                  </Typography>
-                )}
                 {latest.htmlUrl && (
-                  <Link href={latest.htmlUrl} target="_blank" rel="noopener" variant="body2">Release page</Link>
+                  <Link href={latest.htmlUrl} target="_blank" rel="noopener" variant="body2">Release notes</Link>
                 )}
                 {!status.canInstall && status.cannotInstallReason && (
                   <Alert severity="info" sx={{ mt: 2 }}>{status.cannotInstallReason}</Alert>

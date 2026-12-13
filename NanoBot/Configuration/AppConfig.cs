@@ -39,7 +39,7 @@ public class AppConfig
     public string PowerOpenAiModel { get; set; } = DefaultPowerOpenAiModel;
 
     [DisplayName("Firecrawl API Key")]
-    [Description("Firecrawl API access key, used by the optional Web Search plug-in.")]
+    [Description("Firecrawl API access key, used by the optional Firecrawl Web Search plug-in.")]
     public string FirecrawlApiKey { get; set; }
 
     [DisplayName("Global Instructions (modifying this may break correct system functionality)")]

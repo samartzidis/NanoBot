@@ -98,9 +98,6 @@ public class SoftwareUpdateService : ISoftwareUpdateService
     private static readonly Regex AssetNameRegex = new(
         @"^NanoBot-.+-(net(\d+)\.\d+)-linux-arm64\.tar\.gz$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    private const string UpdatingIpa = "ʌpdˈeɪtɪŋ"; // Updating
-    private const string UpdateFailedIpa = "ˈʌpdeɪt fˈeɪld"; // Update failed
-
     private readonly ILogger<SoftwareUpdateService> _logger;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IEventBus _bus;
@@ -432,7 +429,7 @@ public class SoftwareUpdateService : ISoftwareUpdateService
             lock (_stateLock)
                 _state = SoftwareUpdateState.Installing;
 
-            await SpeakSafelyAsync(UpdatingIpa, cancellationToken);
+            await SpeakSafelyAsync(IpaPhrases.Updating, cancellationToken);
 
             // From here on the updater owns the process: it stops this service, so do not touch the
             // staging directory or the LED again unless starting it failed.
@@ -464,7 +461,7 @@ public class SoftwareUpdateService : ISoftwareUpdateService
             _bus.Publish<SoftwareUpdateEndedEvent>(this);
             _bus.Publish(new LedBlinkEvent(this, GpioDeviceLedColor.Red, TimeSpan.FromSeconds(2)));
             if (!cancellationToken.IsCancellationRequested)
-                await SpeakSafelyAsync(UpdateFailedIpa, CancellationToken.None);
+                await SpeakSafelyAsync(IpaPhrases.UpdateFailed, CancellationToken.None);
         }
     }
 

@@ -324,7 +324,7 @@ When NanoBot runs as a service, the *System* page has a *Restart NanoBot* button
 
 With the service running, open the web page at `http://<board name>` (e.g. `http://nanobot`) or the board's IP address (from your router's device list), on a phone or PC:
 
-1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the *Anker PowerConf S330 Driver* if you use that speakerphone and want its hang-up button and call/mute lights, and click **Save**. The optional *Web Search* plug-in also needs a Firecrawl API key here.
+1. **System** page: enter your **OpenAI API Key** (from https://platform.openai.com/api-keys), turn on the *Anker PowerConf S330 Driver* if you use that speakerphone and want its hang-up button and call/mute lights, and click **Save**. For web search, an agent can use the *OpenAI Web Search* plug-in, which needs nothing more, or the *Firecrawl Web Search* plug-in, which also needs a Firecrawl API key here.
 2. **Agents** page: add an agent, give it a name, pick its **wake word** and **voice**, enable the plug-ins you want and click **Save**.
 3. Say the wake word (or press the button): the eyes turn orange, then green, and you can talk.
 

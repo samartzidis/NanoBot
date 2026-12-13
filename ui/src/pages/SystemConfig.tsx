@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { JsonForms } from '@jsonforms/react';
 import { materialRenderers, materialCells } from '@jsonforms/material-renderers';
-import { CssBaseline, Container, Button, Stack, Card, CardHeader, CardContent, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
+import { CssBaseline, Container, Box, Button, Stack, Card, CardHeader, CardContent, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
 import { JsonSchema, UISchemaElement, JsonFormsRendererRegistryEntry, RankedTester } from '@jsonforms/core';
 import { createAjv } from '@jsonforms/core';
 
 import appUiSchema from '../appUiSchema';
 import { apiBaseUrl } from '../config';
+import { jsonFormsSx } from '../components/jsonFormsSx';
 import FileUploadDownloadRenderer from '../components/FileUploadDownloadRenderer';
 import LinkedControlRenderer from '../components/LinkedControlRenderer';
 import SoftwareUpdateCard from '../components/SoftwareUpdateCard';
@@ -135,18 +136,20 @@ const SystemConfig: React.FC = () => {
       <Card sx={{ width: '100%', mb: 3 }}>
         <CardHeader title="Settings" />
         <CardContent>
-          <JsonForms
-            schema={schema}
-            uischema={uischema}
-            data={data}
-            renderers={customRenderers}
-            cells={materialCells}
-            onChange={({ data, errors = [] }) => {
-              setData(data);
-              setIsValid(errors.length === 0);
-            }}
-            ajv={handleDefaultsAjv}
-          />
+          <Box sx={jsonFormsSx}>
+            <JsonForms
+              schema={schema}
+              uischema={uischema}
+              data={data}
+              renderers={customRenderers}
+              cells={materialCells}
+              onChange={({ data, errors = [] }) => {
+                setData(data);
+                setIsValid(errors.length === 0);
+              }}
+              ajv={handleDefaultsAjv}
+            />
+          </Box>
           <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
             <Button
               variant="contained"

@@ -24,6 +24,7 @@ const agentsUiSchema = {
               { "type": "Control", "scope": "#/properties/MemoryPluginEnabled" },
               { "type": "Control", "scope": "#/properties/PowerAIPluginEnabled" },
               { "type": "Control", "scope": "#/properties/WebSearchPluginEnabled" },
+              { "type": "Control", "scope": "#/properties/OpenAIWebSearchPluginEnabled" },
             ]
           }
         }

@@ -38,7 +38,7 @@ public class SystemManagerPlugin
     {
         _logger.LogDebug($"{nameof(TurnOff)} tool invoked.");
 
-        await _localTtsService.SpeakIpaAsync("tˈɜːnɪŋ maɪsˈɛlf ˈɒf"); //Turning myself off
+        await _localTtsService.SpeakIpaAsync(IpaPhrases.TurningOff);
 
         _systemService.DisposeRealtimeAgent();
 
@@ -53,7 +53,7 @@ public class SystemManagerPlugin
     {
         _logger.LogDebug($"{nameof(Restart)} tool invoked.");
 
-        await _localTtsService.SpeakIpaAsync("ɹɪstˈɑːtɪŋ"); //Restarting
+        await _localTtsService.SpeakIpaAsync(IpaPhrases.Restarting);
 
         _systemService.DisposeRealtimeAgent();
 

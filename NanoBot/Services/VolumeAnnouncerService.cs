@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using NanoBot.Events;
+using NanoBot.Util;
 
 namespace NanoBot.Services;
 
@@ -25,22 +26,6 @@ public sealed class VolumeAnnouncerService : IVolumeAnnouncerService, IDisposabl
     // it is still speaking (a time window, so a conversation that ends without a "stopped" tick cannot
     // silence the announcement for good).
     private const long SpeakingWindowMs = 500;
-
-    // Levels 0-10 as IPA (espeak-ng -q --ipa -v en-gb-x-rp), spoken without running espeak-ng.
-    private static readonly string[] LevelIpa =
-    [
-        "zˈiəɹəʊ", // zero
-        "wˈɒn",    // one
-        "tˈuː",    // two
-        "θɹˈiː",   // three
-        "fˈɔː",    // four
-        "fˈaɪv",   // five
-        "sˈɪks",   // six
-        "sˈɛvən",  // seven
-        "ˈeɪt",    // eight
-        "nˈaɪn",   // nine
-        "tˈɛn"     // ten
-    ];
 
     private readonly ILogger _logger;
     private readonly ILocalTtsService _localTtsService;
@@ -82,8 +67,8 @@ public sealed class VolumeAnnouncerService : IVolumeAnnouncerService, IDisposabl
         try
         {
             var level = _alsaControllerService.GetPlaybackVolume();
-            if (level >= 0 && level < LevelIpa.Length)
-                await _localTtsService.SpeakIpaAsync(LevelIpa[level]);
+            if (level >= 0 && level < IpaPhrases.Numbers.Count)
+                await _localTtsService.SpeakIpaAsync(IpaPhrases.Numbers[level]);
         }
         catch (Exception ex)
         {

@@ -193,7 +193,7 @@ public class SystemService : BackgroundService, ISystemService
         // agent, wake only after the announcement so the microphone doesn't pick it up.
         _ = Task.Run(async () =>
         {
-            try { await _localTtsService.SpeakIpaAsync("pˈɪktʃə ɹɪsˈiːvd"); } // Picture received
+            try { await _localTtsService.SpeakIpaAsync(IpaPhrases.PictureReceived); }
             catch (Exception ex) { _logger.LogWarning($"Could not announce picture: {ex.Message}"); }
 
             if (wakeAgent && _waitingForWakeWord)
@@ -236,7 +236,7 @@ public class SystemService : BackgroundService, ISystemService
             // Without a network a conversation cannot work: WiFi setup then says "Please set up network"
             // and the PIN instead of "I'm ready".
             if (!await WaitForWifiStartupCheckAsync(cancellationToken))
-                await _localTtsService.SpeakIpaAsync("aɪɐm ɹˈɛdi"); //I am ready
+                await _localTtsService.SpeakIpaAsync(IpaPhrases.ImReady);
 
             while (!cancellationToken.IsCancellationRequested)
             {

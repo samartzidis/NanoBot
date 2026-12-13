@@ -61,8 +61,12 @@ public class AgentConfig
     [Description("Provides access to a powerful chat completion model for complex reasoning, math, grammar corrections, and detailed analysis.")]
     public bool PowerAIPluginEnabled { get; set; }
 
-    [DisplayName("Web Search Plug-in")]
-    [Description("Provides functions to search the web and read web pages (requires a Firecrawl API key).")]
+    [DisplayName("Firecrawl Web Search Plug-in")]
+    [Description("Provides functions to search the web and read web pages (requires a Firecrawl API key). Not used when the OpenAI Web Search Plug-in is also enabled.")]
     public bool WebSearchPluginEnabled { get; set; }
+
+    [DisplayName("OpenAI Web Search Plug-in")]
+    [Description("Answers questions from the web with OpenAI's web search, using the Power AI Model (needs only the OpenAI API key; about 1 cent per search plus tokens).")]
+    public bool OpenAIWebSearchPluginEnabled { get; set; }
     #endregion Plugins
 }

@@ -8,6 +8,7 @@ import { createAjv } from '@jsonforms/core';
 import appUiSchema from '../appUiSchema';
 import { apiBaseUrl } from '../config';
 import FileUploadDownloadRenderer from '../components/FileUploadDownloadRenderer';
+import LinkedControlRenderer from '../components/LinkedControlRenderer';
 import SoftwareUpdateCard from '../components/SoftwareUpdateCard';
 import MaintenanceCard from '../components/MaintenanceCard';
 
@@ -49,7 +50,12 @@ const SystemConfig: React.FC = () => {
       }) as RankedTester,
       renderer: FileUploadDownloadRendererWrapper,
     },
-  ];  
+    {
+      // A control with options.link gets a link drawn under it
+      tester: ((uischema: UISchemaElement) => (uischema.options?.link ? 10 : -1)) as RankedTester,
+      renderer: LinkedControlRenderer,
+    },
+  ];
 
   useEffect(() => {
     const fetchSchemaAndSettings = async () => {

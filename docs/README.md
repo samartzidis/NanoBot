@@ -160,7 +160,13 @@ Follow **one** of the two parts below, for your board.
    echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
    ```
 
-   Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile`.
+9. Put the `dotnet` command on the path for every login, at the bottom of `/etc/profile`:
+
+   ```
+   echo 'export PATH="/opt/dotnet10:$PATH"' | sudo tee -a /etc/profile
+   ```
+
+   Log out and in again, then check with `dotnet --info`.
 
 #### Step 2b: Orange Pi Zero 2W
 
@@ -218,7 +224,13 @@ Use this part instead of *Step 2a* when running on an Orange Pi Zero 2W. The ite
    echo /opt/dotnet10 | sudo tee /etc/dotnet/install_location
    ```
 
-   Optionally, to have the `dotnet` command at hand in the console, add `export PATH="/opt/dotnet10:$PATH"` at the bottom of `/etc/profile` and check after logging in again with `dotnet --info`.
+9. Put the `dotnet` command on the path for every login, at the bottom of `/etc/profile`:
+
+   ```
+   echo 'export PATH="/opt/dotnet10:$PATH"' | sudo tee -a /etc/profile
+   ```
+
+   Log out and in again, then check with `dotnet --info`.
 
 ### Step 3: Prepare WiFi Setup Mode
 

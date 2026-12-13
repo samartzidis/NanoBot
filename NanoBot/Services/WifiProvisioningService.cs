@@ -90,13 +90,6 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
     // Pause between the two readings of the PIN, so they don't run together into 8 digits.
     private static readonly TimeSpan PinRepeatPause = TimeSpan.FromSeconds(1.5);
 
-    // Said before the PIN when setup mode starts at start-up, in place of "I'm ready".
-    private const string StartupSetupIntroIpa = "plˈiːz sˈɛt ˌʌp nˈɛtwɜːk"; // Please set up network
-
-    private const string ConnectedIpa = "kənˈɛktɪd"; // Connected
-
-    private const string ConnectionFailedIpa = "kənˈɛkʃən fˈeɪld"; // Connection failed
-
     private readonly ILogger<WifiProvisioningService> _logger;
     private readonly INetworkManagerClient _networkManager;
     private readonly IOptionsMonitor<AppConfig> _appConfigMonitor;
@@ -331,7 +324,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
         // Speak outside the lock: the announcement takes several seconds. Start-up waits for it, so
         // the wake word engine is not listening while the PIN is said.
-        await AnnounceSetupAsync(cancellationToken, introIpa: atStartup ? StartupSetupIntroIpa : null);
+        await AnnounceSetupAsync(cancellationToken, introIpa: atStartup ? IpaPhrases.PleaseSetUpNetwork : null);
         _startupCheck.TrySetResult(true);
         return false;
     }
@@ -501,7 +494,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
         }
 
         // After a failure the hotspot is back, and the setup page shows which network failed and why (LastError).
-        await SpeakIpaAsync(connected ? ConnectedIpa : ConnectionFailedIpa, cancellationToken);
+        await SpeakIpaAsync(connected ? IpaPhrases.Connected : IpaPhrases.ConnectionFailed, cancellationToken);
     }
 
     // After a failed attempt: the hotspot comes back (same PIN), and its idle timer starts over.

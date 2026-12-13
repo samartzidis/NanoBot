@@ -28,8 +28,6 @@ public class ServiceRestartService : IServiceRestartService
 {
     private static readonly string InstanceId = Guid.NewGuid().ToString("N");
 
-    private const string RestartingIpa = "ɹɪstˈɑːtɪŋ"; // Restarting
-
     private readonly ILogger<ServiceRestartService> _logger;
     private readonly ILocalTtsService _localTtsService;
     private readonly Lazy<string> _problem;
@@ -85,7 +83,7 @@ public class ServiceRestartService : IServiceRestartService
         try
         {
             using var speakCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            await _localTtsService.SpeakIpaAsync(RestartingIpa, speakCts.Token);
+            await _localTtsService.SpeakIpaAsync(IpaPhrases.Restarting, speakCts.Token);
         }
         catch (Exception ex)
         {

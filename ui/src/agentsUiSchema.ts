@@ -12,7 +12,6 @@ const agentsUiSchema = {
               { "type": "Control", "scope": "#/properties/Disabled" },              
               { "type": "Control", "scope": "#/properties/Name" },              
               { "type": "Control", "scope": "#/properties/Instructions", options: { "multi": true } },
-              { "type": "Control", "scope": "#/properties/Temperature" },
               { "type": "Control", "scope": "#/properties/WakeWord" },
               { "type": "Control", "scope": "#/properties/WakeWordThreshold" },              
               { "type": "Control", "scope": "#/properties/WakeWordTriggerLevel" },
@@ -24,6 +23,7 @@ const agentsUiSchema = {
               { "type": "Control", "scope": "#/properties/MemoryPluginEnabled" },
               { "type": "Control", "scope": "#/properties/PowerAIPluginEnabled" },
               { "type": "Control", "scope": "#/properties/WebSearchPluginEnabled" },
+              { "type": "Control", "scope": "#/properties/OpenAIWebSearchPluginEnabled" },
             ]
           }
         }

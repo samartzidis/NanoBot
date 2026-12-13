@@ -26,7 +26,9 @@ public sealed record SystemStatus(
     double? CpuTemperatureCelsius,
     IReadOnlyList<ThermalReading> Temperatures,
     double? UptimeSeconds,
-    DiskStatus Disk);
+    DiskStatus Disk,
+    // Share of time all cores were busy since the previous status request; null on the first one.
+    double? CpuUsagePercent);
 
 public interface ISystemInfoService
 {
@@ -42,6 +44,7 @@ internal sealed class SystemInfoService : ISystemInfoService
     private const string WirelessFile = "/proc/net/wireless";
     private const string MemInfoFile = "/proc/meminfo";
     private const string UptimeFile = "/proc/uptime";
+    private const string ProcStatFile = "/proc/stat";
     private const string ThermalDir = "/sys/class/thermal";
     private const string ThermalZonePrefix = "thermal_zone";
 
@@ -58,6 +61,10 @@ internal sealed class SystemInfoService : ISystemInfoService
     // Set once iw was not found anywhere, so a missing install does not log on every poll.
     private bool _iwMissing;
 
+    // CPU time counters at the previous status request, for the usage since then.
+    private readonly object _cpuLock = new();
+    private (ulong Idle, ulong Total)? _lastCpuTimes;
+
     public SystemInfoService(ILogger<SystemInfoService> logger)
     {
         _logger = logger;
@@ -66,7 +73,7 @@ internal sealed class SystemInfoService : ISystemInfoService
     public async Task<SystemStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         if (!IsLinux && !IsWindows)
-            return new SystemStatus(false, null, null, null, null, null, null);
+            return new SystemStatus(false, null, null, null, null, null, null, null);
 
         // The thermal zones are only known to be meaningful on the supported boards (Raspberry Pi, Orange Pi).
         (double? Cpu, IReadOnlyList<ThermalReading> All) temperatures =
@@ -79,7 +86,56 @@ internal sealed class SystemInfoService : ISystemInfoService
             temperatures.Cpu,
             temperatures.All,
             await GetUptimeSecondsAsync(cancellationToken),
-            GetDisk());
+            GetDisk(),
+            await GetCpuUsagePercentAsync(cancellationToken));
+    }
+
+    // CPU usage only exists over a time span, so each request compares the CPU time counters with
+    // those of the previous request (from any browser).
+    private async Task<double?> GetCpuUsagePercentAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (idle, total) = IsWindows ? WindowsCpu.GetTimes() : await ReadProcStatCpuAsync(cancellationToken);
+
+            lock (_cpuLock)
+            {
+                var previous = _lastCpuTimes;
+                _lastCpuTimes = (idle, total);
+                if (previous == null || total <= previous.Value.Total)
+                    return null;
+
+                var totalDelta = total - previous.Value.Total;
+                var idleDelta = idle > previous.Value.Idle ? Math.Min(idle - previous.Value.Idle, totalDelta) : 0;
+                return 100.0 * (totalDelta - idleDelta) / totalDelta;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "{Method} failed.", nameof(GetCpuUsagePercentAsync));
+            return null;
+        }
+    }
+
+    // The first line of /proc/stat sums all cores, in clock ticks: user nice system idle iowait irq
+    // softirq steal (then guest times, which are already part of user and nice). Waiting for I/O counts as idle.
+    private static async Task<(ulong Idle, ulong Total)> ReadProcStatCpuAsync(CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(ProcStatFile);
+        var line = await reader.ReadLineAsync(cancellationToken);
+        if (line == null || !line.StartsWith("cpu "))
+            throw new InvalidDataException($"Unexpected first line in {ProcStatFile}: '{line}'");
+
+        var ticks = line.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Skip(1)
+            .Take(8)
+            .Select(v => ulong.Parse(v, CultureInfo.InvariantCulture))
+            .ToArray();
+        if (ticks.Length < 5)
+            throw new InvalidDataException($"Too few fields in {ProcStatFile}: '{line}'");
+
+        var total = ticks.Aggregate(0UL, (sum, v) => sum + v);
+        return (ticks[3] + ticks[4], total);
     }
 
     private async Task<WifiStatus> GetWifiAsync(CancellationToken cancellationToken)

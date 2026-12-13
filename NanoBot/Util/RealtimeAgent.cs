@@ -20,7 +20,6 @@ public sealed class RealtimeAgentOptions
     public string Instructions { get; set; }
     public string OpenAiApiKey { get; set; }
     public string OpenAiEndpoint { get; set; }
-    public float? Temperature { get; set; }
     public float SpeechSpeed { get; set; } = 1.0f;
     public int? ConversationInactivityTimeoutSeconds { get; set; }    
 }

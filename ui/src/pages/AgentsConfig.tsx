@@ -7,6 +7,7 @@ import { createAjv } from '@jsonforms/core';
 
 import agentsUiSchema from '../agentsUiSchema'; 
 import { apiBaseUrl } from '../config';
+import { jsonFormsSx } from '../components/jsonFormsSx';
 
 const AgentsConfig: React.FC = () => {
   const [schema, setSchema] = useState<JsonSchema | null>(null);
@@ -62,18 +63,20 @@ const AgentsConfig: React.FC = () => {
     <Container>
       <CssBaseline />
       <h1 className="mb-4">Agents Configuration</h1>
-      <JsonForms
-        schema={schema}
-        uischema={uischema}
-        data={data}
-        renderers={materialRenderers}
-        cells={materialCells}
-        onChange={({ data, errors = [] }) => {
-          setData(data);
-          setIsValid(errors.length === 0);
-        }}
-        ajv={handleDefaultsAjv}
-      />
+      <Box sx={jsonFormsSx}>
+        <JsonForms
+          schema={schema}
+          uischema={uischema}
+          data={data}
+          renderers={materialRenderers}
+          cells={materialCells}
+          onChange={({ data, errors = [] }) => {
+            setData(data);
+            setIsValid(errors.length === 0);
+          }}
+          ajv={handleDefaultsAjv}
+        />
+      </Box>
       <Stack direction="row" spacing={2} sx={{ mt: 3, justifyContent: 'space-between', mb: 3 }}>
         <Box>
           <Button

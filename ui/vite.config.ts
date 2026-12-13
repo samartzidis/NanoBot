@@ -9,7 +9,10 @@ export default defineConfig({
     port: 8081,
   },
   build: {
-    outDir: '../NanoBot/wwwroot'
+    outDir: '../NanoBot/wwwroot',
+    // The output folder is outside this project, so Vite would otherwise keep every old bundle in it
+    // (and a publish would copy them all to the device). It holds nothing but build output.
+    emptyOutDir: true,
   }
 })
 

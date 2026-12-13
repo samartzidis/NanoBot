@@ -39,7 +39,7 @@ public class AppConfig
     public string PowerOpenAiModel { get; set; } = DefaultPowerOpenAiModel;
 
     [DisplayName("Firecrawl API Key")]
-    [Description("Firecrawl API access key, used by the optional Web Search plug-in.")]
+    [Description("Firecrawl API access key, used by the optional Firecrawl Web Search plug-in.")]
     public string FirecrawlApiKey { get; set; }
 
     [DisplayName("Global Instructions (modifying this may break correct system functionality)")]
@@ -98,8 +98,8 @@ public class AppConfig
     public List<AgentConfig> Agents { get; set; } = [ ];
 
     internal readonly string[] OpenAiVoiceNames = [ "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "marin", "cedar" ];
-    internal readonly string[] OpenAiModels = [ "gpt-realtime-mini", "gpt-realtime", "gpt-realtime-1.5", "gpt-realtime-2", "gpt-realtime-2.1", DefaultOpenAiModel ]; // Also see: https://platform.openai.com/docs/pricing
-    internal readonly string[] PowerOpenAiModels = [ "gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", DefaultPowerOpenAiModel ];
+    internal readonly string[] OpenAiModels = [ "gpt-realtime-1.5", "gpt-realtime-2.1", DefaultOpenAiModel ]; // Also see: https://platform.openai.com/docs/pricing
+    internal readonly string[] PowerOpenAiModels = [ "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", DefaultPowerOpenAiModel ];
 }
 
 

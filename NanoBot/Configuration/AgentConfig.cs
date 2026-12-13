@@ -17,16 +17,13 @@ public class AgentConfig
     [Description("Additional instructions/prompt for the agent. Optional.")]
     public string Instructions { get; set; }
 
-    [Description("Temperature controls the randomness of the completion. The higher the temperature, the more random the completion. Optional.")]
-    public float? Temperature { get; set; }
-
     [Required]
     [Description("User word that wakes up the agent. This is not arbitrary. It needs to be one of the pre-installed wake word models.")]
     [DefaultValue(DefaultWakeWord)]
     public string WakeWord { get; set; } = DefaultWakeWord;
 
     [Description("Wake word trigger threshold (0.1 - 0.9). Lower number increases sensitivity, higher number reduces false detections. Defaults to: '0.7'.")]
-    [Range(0, 10, ErrorMessage = $"{nameof(WakeWordThreshold)} must be a float value between '0.1' and '0.9'.")]
+    [Range(0.1, 0.9, ErrorMessage = $"{nameof(WakeWordThreshold)} must be a float value between '0.1' and '0.9'.")]
     [DefaultValue(0.7f)]
     public float WakeWordThreshold { get; set; } = 0.7f;
     
@@ -61,8 +58,12 @@ public class AgentConfig
     [Description("Provides access to a powerful chat completion model for complex reasoning, math, grammar corrections, and detailed analysis.")]
     public bool PowerAIPluginEnabled { get; set; }
 
-    [DisplayName("Web Search Plug-in")]
-    [Description("Provides functions to search the web and read web pages (requires a Firecrawl API key).")]
+    [DisplayName("Firecrawl Web Search Plug-in")]
+    [Description("Provides functions to search the web and read web pages (requires a Firecrawl API key). Not used when the OpenAI Web Search Plug-in is also enabled.")]
     public bool WebSearchPluginEnabled { get; set; }
+
+    [DisplayName("OpenAI Web Search Plug-in")]
+    [Description("Answers questions from the web with OpenAI's web search, using the Power AI Model (needs only the OpenAI API key; about 1 cent per search plus tokens).")]
+    public bool OpenAIWebSearchPluginEnabled { get; set; }
     #endregion Plugins
 }

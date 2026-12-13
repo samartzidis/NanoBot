@@ -53,7 +53,6 @@ public sealed class RealtimeAgentFactory : IRealtimeAgentFactory
             Instructions = instructionsBuilder.ToString(),
             OpenAiApiKey = appConfig.OpenAiApiKey,
             OpenAiEndpoint = null,
-            Temperature = agentConfig.Temperature,
             SpeechSpeed = agentConfig.SpeechSpeed,
             ConversationInactivityTimeoutSeconds = appConfig.ConversationInactivityTimeoutSeconds,
         };

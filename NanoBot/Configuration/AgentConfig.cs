@@ -17,16 +17,13 @@ public class AgentConfig
     [Description("Additional instructions/prompt for the agent. Optional.")]
     public string Instructions { get; set; }
 
-    [Description("Temperature controls the randomness of the completion. The higher the temperature, the more random the completion. Optional.")]
-    public float? Temperature { get; set; }
-
     [Required]
     [Description("User word that wakes up the agent. This is not arbitrary. It needs to be one of the pre-installed wake word models.")]
     [DefaultValue(DefaultWakeWord)]
     public string WakeWord { get; set; } = DefaultWakeWord;
 
     [Description("Wake word trigger threshold (0.1 - 0.9). Lower number increases sensitivity, higher number reduces false detections. Defaults to: '0.7'.")]
-    [Range(0, 10, ErrorMessage = $"{nameof(WakeWordThreshold)} must be a float value between '0.1' and '0.9'.")]
+    [Range(0.1, 0.9, ErrorMessage = $"{nameof(WakeWordThreshold)} must be a float value between '0.1' and '0.9'.")]
     [DefaultValue(0.7f)]
     public float WakeWordThreshold { get; set; } = 0.7f;
     

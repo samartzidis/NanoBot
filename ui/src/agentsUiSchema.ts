@@ -12,7 +12,6 @@ const agentsUiSchema = {
               { "type": "Control", "scope": "#/properties/Disabled" },              
               { "type": "Control", "scope": "#/properties/Name" },              
               { "type": "Control", "scope": "#/properties/Instructions", options: { "multi": true } },
-              { "type": "Control", "scope": "#/properties/Temperature" },
               { "type": "Control", "scope": "#/properties/WakeWord" },
               { "type": "Control", "scope": "#/properties/WakeWordThreshold" },              
               { "type": "Control", "scope": "#/properties/WakeWordTriggerLevel" },

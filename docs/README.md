@@ -93,7 +93,7 @@ A genuinely at least 2A and 5V power supply to power the board will be needed (m
 
 Each eye is a small piece of stripboard, 4 strips by 5 holes, with the RGB LED soldered on the back and its three 220 Ω resistors on the front. Make two.
 
-![Eye LED board](solderable-breadboard-eyes.svg "Eye LED board" =782x)
+![Eye LED board](solderable-breadboard-eyes.svg "Eye LED board")
 
 #### Wiring: Raspberry Pi Zero 2 W
 

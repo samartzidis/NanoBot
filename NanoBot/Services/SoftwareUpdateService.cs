@@ -34,7 +34,6 @@ public enum SoftwareUpdateStartResult
 /// <summary>The newest GitHub release and its linux-arm64 bundle (null asset fields when it has none).</summary>
 public sealed record SoftwareRelease(
     string Version,
-    string Notes,
     DateTimeOffset? PublishedAt,
     string HtmlUrl,
     string AssetName,
@@ -374,7 +373,7 @@ public class SoftwareUpdateService : ISoftwareUpdateService
             }
         }
 
-        return new SoftwareRelease(version, GetString(root, "body") ?? string.Empty, publishedAt, GetString(root, "html_url"),
+        return new SoftwareRelease(version, publishedAt, GetString(root, "html_url"),
             assetName, assetUrl, assetSize, sha256, targetFramework);
     }
 

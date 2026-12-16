@@ -45,3 +45,14 @@ public class WifiSetupStartedEvent(object sender) : EventBase(sender);
 public class WifiSetupEndedEvent(object sender) : EventBase(sender);
 public class SoftwareUpdateStartedEvent(object sender) : EventBase(sender);
 public class SoftwareUpdateEndedEvent(object sender) : EventBase(sender);
+
+/// <summary>
+/// The button has been held for 5 s (<see cref="Released"/> false: the eyes show it, nothing runs yet),
+/// or has been let go after that (<see cref="Released"/> true: forget the saved WiFi networks and start
+/// WiFi setup mode).
+/// A short press publishes <see cref="HangupInputEvent"/> on release instead.
+/// </summary>
+public class ButtonLongPressEvent(object sender, bool released) : EventBase(sender)
+{
+    public bool Released { get; } = released;
+}

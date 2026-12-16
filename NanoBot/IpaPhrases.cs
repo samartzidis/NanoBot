@@ -1,4 +1,4 @@
-namespace NanoBot.Util;
+namespace NanoBot;
 
 /// <summary>
 /// Every phrase NanoBot speaks with its offline voice, as precomputed IPA, so speaking them does not
@@ -17,6 +17,7 @@ public static class IpaPhrases
     public const string PleaseSetUpNetwork = "plˈiːz sˈɛt ˌʌp nˈɛtwɜːk"; // Please set up network (said before the WiFi PIN at start-up, in place of "I am ready")
     public const string Connected = "kənˈɛktɪd";                      // Connected
     public const string ConnectionFailed = "kənˈɛkʃən fˈeɪld";        // Connection failed
+    public const string ConnectionReset = "kəˈnɛkʃən ɹɪsˈɛt";         // Connection reset (said when the button has been held 5 s; letting go forgets the saved WiFi networks and starts WiFi setup)
 
     /// <summary>The numbers zero to ten, indexed by value.</summary>
     public static readonly IReadOnlyList<string> Numbers =

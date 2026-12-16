@@ -53,6 +53,12 @@ public interface INetworkManagerClient
     /// <summary>The device's IPv4 address without prefix length, or null.</summary>
     Task<string> GetIpv4Async(string device, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Deletes every saved WiFi network profile (with its password) except the setup hotspot's; the
+    /// active one disconnects. Returns how many were deleted; failures are logged.
+    /// </summary>
+    Task<int> DeleteSavedWifiNetworksAsync(CancellationToken cancellationToken);
+
     /// <summary>Last 4 hex digits of the device's MAC address (upper case), used in the hotspot name.</summary>
     string GetMacSuffix(string device);
 }
@@ -233,6 +239,25 @@ public sealed class NmcliClient : INetworkManagerClient
         var first = result.Output.Split('|')[0].Trim();
         var slash = first.IndexOf('/');
         return slash > 0 ? first[..slash] : first;
+    }
+
+    public async Task<int> DeleteSavedWifiNetworksAsync(CancellationToken cancellationToken)
+    {
+        var list = await RunAsync(false, QueryTimeout, cancellationToken, "-t", "-f", "UUID,TYPE,NAME", "connection", "show");
+        if (!list.Success)
+            throw new InvalidOperationException($"nmcli connection show failed: {list.Error}");
+
+        var deleted = 0;
+        foreach (var row in Rows(list).Where(r => r.Length >= 3 && r[1] == "802-11-wireless" && r[2] != HotspotProfile))
+        {
+            var delete = await RunAsync(true, ChangeTimeout, cancellationToken, "connection", "delete", "uuid", row[0]);
+            if (delete.Success)
+                deleted++;
+            else
+                _logger.LogWarning($"Could not delete the saved WiFi network '{row[2]}': {delete.Error}");
+        }
+
+        return deleted;
     }
 
     public string GetMacSuffix(string device)

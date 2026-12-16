@@ -66,7 +66,13 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
     private const int RainbowCycleMs = 1000;
     private static readonly TimeSpan RainbowStepInterval = TimeSpan.FromMilliseconds(33);
 
+    // Holding the button this long starts WiFi setup when it is let go (so a stuck button never does);
+    // a shorter press is the usual hang-up / wake-up, also sent on release.
+    private static readonly TimeSpan LongPressTime = TimeSpan.FromSeconds(5);
+
     private bool _buttonPressed;
+    private long _buttonPressedAtMs;
+    private bool _isLongPress; // shown on the eyes while the button is still held
     private bool _isShutdown, _isListening, _isFunctionInvoking, _isWakeWordDetected, _isError, _isNoiseDetected, _isNightMode, _isWifiSetup, _isUpdating;
     private byte? _talkLevel;
 
@@ -206,6 +212,8 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
 
         if (_isShutdown)
             desiredColor = GpioDeviceLedColor.Off;
+        else if (_isLongPress)
+            desiredColor = GpioDeviceLedColor.Magenta; // letting go of the button now starts WiFi setup
         else if (_blinkColor.HasValue)
             desiredColor = _blinkColor;
         else if (_isUpdating)
@@ -268,13 +276,33 @@ public class GpioDeviceService : BackgroundService, IGpioDeviceService
             {
                 _logger.LogDebug("Button pressed.");
                 _buttonPressed = true;
-
-                _bus.Publish<HangupInputEvent>(this);
+                _buttonPressedAtMs = Environment.TickCount64;
             }
-            else if (pinValue == PinValue.High && _buttonPressed)
+            else if (pinValue == PinValue.Low)
+            {
+                if (!_isLongPress && Environment.TickCount64 - _buttonPressedAtMs >= LongPressTime.TotalMilliseconds)
+                {
+                    _logger.LogInformation($"Button held {LongPressTime.TotalSeconds.ToString("0")} s: letting go now starts WiFi setup.");
+                    _isLongPress = true;
+                    UpdateLed();
+                    _bus.Publish(new ButtonLongPressEvent(this, released: false));
+                }
+            }
+            else if (_buttonPressed)
             {
                 _logger.LogDebug("Button released.");
                 _buttonPressed = false;
+
+                if (_isLongPress)
+                {
+                    _isLongPress = false;
+                    UpdateLed();
+                    _bus.Publish(new ButtonLongPressEvent(this, released: true));
+                }
+                else
+                {
+                    _bus.Publish<HangupInputEvent>(this);
+                }
             }
 
             await Task.Delay(100, cancellationToken);

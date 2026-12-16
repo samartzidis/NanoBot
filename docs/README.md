@@ -48,7 +48,9 @@ A built-in web page (`http://nanobot` or the robot's IP address) for setting up 
 
 For a step-by-step guide with screenshots, from connecting NanoBot to your WiFi to the first conversation, see the [User Guide](UserGuide.md).
 
-It is activated by user configurable wake words or by pressing the *talk/hangup* button on its head.
+It is activated by user configurable wake words or by pressing the *talk/hangup* button on its head (the press counts when the button is let go).
+
+Holding the button for **5 seconds** (eyes magenta, NanoBot says "Connection reset") and then letting go resets the network: NanoBot deletes every saved WiFi network (NetworkManager profiles, except its own `nanobot-setup`) and starts WiFi setup mode, also while it is connected, so it can be moved to another network.
 
 The speakerphone's volume buttons change the volume in 10 steps; when you stop pressing, NanoBot says the new level (for example "seven"), unless it is speaking at that moment. The volume can also be set by voice, for example "volume 5" or "louder".
 
@@ -61,13 +63,13 @@ The speakerphone's volume buttons change the volume in 10 steps; when you stop p
 - **Green** - Live conversation is active. The robot is now listening and is ready to respond (a live Web socket connection is streaming further conversation over the internet to your OpenAI account).
 - **Flashing Green** - The robot is talking, using a Peak Level Meter visualisation.
 - **Blue** - The robot is invoking one of its internal plug-ins.
-- **Magenta** - The robot has no network connection and is in WiFi setup mode (see *Connecting to a New WiFi Network* below).
+- **Magenta** - The robot has no network connection and is in WiFi setup mode (see *Connecting to a New WiFi Network* below), or the button has been held for 5 seconds.
 - **Rainbow (cycling colours)** - The robot is updating its software (see *Software Updates* below).
 - **Red** - An error has occurred. If it is a transient error, e.g. an external API timeout, it will automatically recover. If not, you may want to inspect the logs (via the management Web-page or the SSH).
 
 #### Connecting to a New WiFi Network
 
-When NanoBot starts without a network connection (e.g. after a move), its eyes turn magenta and it says "Please set up network" and a 4-digit PIN. Join the WiFi network `NanoBot-XXXX` with a phone; the setup page opens by itself (otherwise browse to `http://10.42.0.1/wifi`). Choose your network, enter its password and the PIN: NanoBot says "Connected". Press the button to hear the PIN again, or to bring the setup network back if it has turned off after 5 minutes unused.
+When NanoBot starts without a network connection (e.g. after a move), its eyes turn magenta and it says "Please set up network" and a 4-digit PIN. Join the WiFi network `NanoBot-XXXX` with a phone; the setup page opens by itself (otherwise browse to `http://10.42.0.1/wifi`). Choose your network, enter its password and the PIN: NanoBot says "Connected". Press the button to hear the PIN again, or to bring the setup network back if it has turned off after 5 minutes unused. To change networks while the old one is still in range, hold the button for 5 seconds (this forgets the saved networks).
 
 The setup network is open, so the WiFi password you type crosses the air unencrypted, once.
 
@@ -280,9 +282,9 @@ WiFi setup mode needs NetworkManager (the default on Raspberry Pi OS and Armbian
 
 Notes:
 
-- Only start-up is checked: if the network drops while NanoBot is running, it reconnects when the network is back and does not start its setup network. To change networks, restart NanoBot (e.g. unplug and replug it).
+- Only start-up is checked: if the network drops while NanoBot is running, it reconnects when the network is back and does not start its setup network. To change networks, hold the button for 5 seconds (or restart NanoBot where none of the saved networks is in range).
 
-- NanoBot creates two NetworkManager profiles of its own: `nanobot-setup` (the setup network, never started automatically by NetworkManager) and, briefly while trying a network, `nanobot-candidate`. A network chosen on the setup page is saved under its own name, replacing older profiles for the same network only once the new password has worked. Other saved networks are left alone.
+- NanoBot creates two NetworkManager profiles of its own: `nanobot-setup` (the setup network, never started automatically by NetworkManager) and, briefly while trying a network, `nanobot-candidate`. A network chosen on the setup page is saved under its own name, replacing older profiles for the same network only once the new password has worked. Other saved networks are left alone, until the button is held for 5 seconds: that deletes every saved WiFi profile except `nanobot-setup`.
 
 - On Armbian/Ubuntu images NetworkManager stores the saved networks as netplan files (`/etc/netplan/90-NM-*.yaml`); do not edit them by hand while NanoBot manages WiFi.
 

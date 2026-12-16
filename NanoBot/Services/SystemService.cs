@@ -112,9 +112,50 @@ public class SystemService : BackgroundService, ISystemService
 
         _bus.Subscribe<ConfigChangedEvent>(async e => {
             _logger.LogDebug($"Received {e.GetType().Name}");
-            
+
             // Rebuild RealtimeAgent
             ResetSession();
+        });
+
+        _bus.Subscribe<ButtonLongPressEvent>(OnButtonLongPress);
+    }
+
+    // Button held 5 s: WiFi setup mode when let go. Published on the button's polling thread, so the
+    // work runs in the background.
+    private void OnButtonLongPress(ButtonLongPressEvent e)
+    {
+        ResetNightMode();
+
+        if (!e.Released)
+        {
+            // The hotspot takes the network away, so a conversation cannot go on: end it now, before
+            // the spoken hint, instead of letting it fail with an error.
+            ResetSession();
+
+            _ = Task.Run(async () =>
+            {
+                try { await _localTtsService.SpeakIpaAsync(IpaPhrases.ConnectionReset, _applicationLifetime.ApplicationStopping); }
+                catch (Exception ex) { _logger.LogWarning($"Could not speak the button hint: {ex.Message}"); }
+            });
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (!await _wifiProvisioningService.StartSetupOnRequestAsync(_applicationLifetime.ApplicationStopping))
+                    _bus.Publish(new LedBlinkEvent(this, GpioDeviceLedColor.Red, TimeSpan.FromSeconds(2)));
+            }
+            catch (OperationCanceledException)
+            {
+                // Shutting down
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Starting WiFi setup from the button failed: {ex.Message}");
+                _bus.Publish(new LedBlinkEvent(this, GpioDeviceLedColor.Red, TimeSpan.FromSeconds(2)));
+            }
         });
     }
 

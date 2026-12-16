@@ -44,8 +44,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- For development only: copied next to the build, never into a publish (it can hold an API key). -->
     <None Update="appsettings.local.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
     <None Update="appsettings.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Prints the settings form schema exactly as api/Configuration/GetSchema returns it (see Program.cs).
+       Used by ../screenshots.mjs; not part of NanoBot. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NanoBot is built into this project's own bin folder, so a running NanoBot (which locks
+         NanoBot/bin/Debug) does not stop the build, and the web UI is not built. -->
+    <ProjectReference Include="../../../../NanoBot/NanoBot.csproj"
+                      AdditionalProperties="OutDir=$(MSBuildThisFileDirectory)bin/nanobot/;BuildUI=false" />
+  </ItemGroup>
+
+</Project>

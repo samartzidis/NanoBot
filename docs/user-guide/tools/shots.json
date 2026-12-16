@@ -1,0 +1,132 @@
+{
+  "viewports": {
+    "phone": {
+      "width": 390,
+      "height": 844,
+      "mobile": true
+    },
+    "desktop": {
+      "width": 1100,
+      "height": 900,
+      "mobile": false
+    },
+    "wide": {
+      "width": 1280,
+      "height": 900,
+      "mobile": false
+    }
+  },
+  "shots": [
+    {
+      "file": "wifi-setup.png",
+      "viewport": "phone",
+      "state": {
+        "setupMode": true
+      },
+      "page": "/wifi",
+      "steps": [
+        {
+          "click": "HomeNetwork"
+        },
+        {
+          "type": {
+            "label": "Password",
+            "text": "my-wifi-password"
+          }
+        },
+        {
+          "type": {
+            "label": "NanoBot's PIN",
+            "text": "4821"
+          }
+        }
+      ],
+      "clip": {
+        "height": 640
+      }
+    },
+    {
+      "file": "wifi-connecting.png",
+      "viewport": "phone",
+      "state": {
+        "setupMode": true
+      },
+      "page": "/wifi",
+      "steps": [
+        {
+          "click": "HomeNetwork"
+        },
+        {
+          "type": {
+            "label": "Password",
+            "text": "my-wifi-password"
+          }
+        },
+        {
+          "type": {
+            "label": "NanoBot's PIN",
+            "text": "4821"
+          }
+        },
+        {
+          "click": "Connect",
+          "wait": 1200
+        }
+      ],
+      "clip": {
+        "height": 330
+      }
+    },
+    {
+      "file": "home.png",
+      "viewport": "desktop",
+      "page": "/",
+      "steps": [
+        {
+          "sleep": 36000,
+          "why": "the status cards poll every 5 s; this gives the charts 7 points"
+        }
+      ]
+    },
+    {
+      "file": "system-settings.png",
+      "viewport": "desktop",
+      "page": "/system",
+      "clip": {
+        "from": {
+          "text": "Settings",
+          "closest": ".MuiCard-root"
+        }
+      }
+    },
+    {
+      "file": "agents.png",
+      "viewport": "desktop",
+      "state": {
+        "agents": 1
+      },
+      "page": "/agents",
+      "steps": [
+        {
+          "click": "css:.MuiAccordionSummary-root",
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "file": "memory.png",
+      "viewport": "wide",
+      "page": "/memory"
+    },
+    {
+      "file": "picture.png",
+      "viewport": "phone",
+      "page": "/image",
+      "steps": [
+        {
+          "picture": "worksheet"
+        }
+      ]
+    }
+  ]
+}

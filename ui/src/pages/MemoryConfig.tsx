@@ -40,6 +40,7 @@ import {
   TrendingUp as TrendingUpIcon,
   Schedule as ScheduleIcon
 } from '@mui/icons-material';
+import type { Theme } from '@mui/material/styles';
 import { apiBaseUrl } from '../config';
 
 interface MemoryDto {
@@ -67,6 +68,17 @@ interface MemoryStatsResponse {
   averageAccessCount: number;
   recentlyAccessed: number;
 }
+
+// The Actions column stays at the table's right edge when the table is too wide for the page (narrow windows,
+// phones) and scrolls sideways, so the delete buttons are always in view. Opaque, so columns slide under it.
+const stickyActionsSx = {
+  position: 'sticky',
+  right: 0,
+  zIndex: 1,
+  bgcolor: 'background.paper',
+  // A divider line, as it covers the columns scrolling under it
+  boxShadow: (theme: Theme) => `-1px 0 0 ${theme.palette.divider}`,
+} as const;
 
 const MemoryConfig: React.FC = () => {
   const [memories, setMemories] = useState<MemoryDto[]>([]);
@@ -350,7 +362,15 @@ const MemoryConfig: React.FC = () => {
       {/* Controls */}
       <Card sx={{ mb: 3 }}>
         <CardContent>
-          <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+          {/* Both rows wrap on narrow screens: the search box then gets a line of its own, and the buttons
+              keep their text on one line */}
+          <Stack
+            direction="row"
+            alignItems="center"
+            flexWrap="wrap"
+            useFlexGap
+            sx={{ mb: 2, gap: 2, '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+          >
             <TextField
               placeholder="Search memories..."
               value={searchQuery}
@@ -369,7 +389,7 @@ const MemoryConfig: React.FC = () => {
                   </InputAdornment>
                 ),
               }}
-              sx={{ flexGrow: 1 }}
+              sx={{ flexGrow: 1, minWidth: 240 }}
             />
             <Button
               variant="outlined"
@@ -384,7 +404,13 @@ const MemoryConfig: React.FC = () => {
             </Button>
           </Stack>
 
-          <Stack direction="row" spacing={2} alignItems="center">
+          <Stack
+            direction="row"
+            alignItems="center"
+            flexWrap="wrap"
+            useFlexGap
+            sx={{ gap: 2, '& .MuiButton-root, & .MuiFormControlLabel-label': { whiteSpace: 'nowrap' } }}
+          >
             <FormControlLabel
               control={
                 <Checkbox
@@ -454,7 +480,7 @@ const MemoryConfig: React.FC = () => {
                     <TableCell>Access Count</TableCell>
                     <TableCell>Last Accessed</TableCell>
                     <TableCell>Embedding</TableCell>
-                    <TableCell>Actions</TableCell>
+                    <TableCell sx={stickyActionsSx}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -474,11 +500,16 @@ const MemoryConfig: React.FC = () => {
                       <TableCell>
                         <Typography
                           variant="body2"
+                          // Wraps, so the column narrows and the table fits the page (a one-line, 300 px wide
+                          // column pushed the Actions column out of sight); long memories end after 3 lines
+                          // with "…", the whole text is in the tooltip.
                           sx={{
-                            maxWidth: 300,
+                            minWidth: 160,
                             overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap'
+                            display: '-webkit-box',
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: 'vertical',
+                            overflowWrap: 'anywhere'
                           }}
                           title={memory.content}
                         >
@@ -514,7 +545,7 @@ const MemoryConfig: React.FC = () => {
                           color={memory.hasEmbedding ? 'success' : 'default'}
                         />
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={stickyActionsSx}>
                         <Tooltip title="Delete memory">
                           <IconButton
                             size="small"

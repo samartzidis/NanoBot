@@ -73,7 +73,7 @@ An *agent* is a personality NanoBot answers as: its name, the word that wakes it
 1. Click **Agents** at the top of the page, then the **\+** next to *Agents*. A new agent appears in the list; click it if its fields are not shown.
 2. Fill in:
    - **Name**: any name, for example *Jarvis*.
-   - **Instructions** (optional): how it should behave, for example: *"You are a friendly teaching assistant. YYour owner and the person talking to you is Emanuela. You help her educate herself and learn things. Use MUST use British English spellings. Our geographic location is London, UK. Occasionally make silly sounds relevant to  what you are saying to make the conversation more fun for Emanuela."*
+   - **Instructions** (optional): how it should behave, for example: *"You are a friendly teaching assistant. Your owner and the person talking to you is Emanuela. You help her educate herself and learn things. You MUST use British English spellings. Our geographic location is London, UK. Occasionally make silly sounds relevant to what you are saying to make the conversation more fun for Emanuela."*
    - **Wake Word**: the word you say to start a conversation. Choose one of *alexa*, *constantina*, *hey_anna*, *hey_jarvis*, *hey_marvin* or *hey_mycroft*.
    - **Speech Synthesis Voice Name**: the voice it speaks with (for example *marin*).
    - The **plug-ins** it may use. A good start is Calculator, Date/Time, Memory, Power AI and OpenAI Web Search.

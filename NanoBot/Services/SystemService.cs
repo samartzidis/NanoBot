@@ -10,7 +10,7 @@ namespace NanoBot.Services;
 public interface ISystemService : IHostedService
 {
     Task NotifyConversationEnd();
-    void DisposeRealtimeAgent();
+    void ResetSession();
     Task AddImageAsync(byte[] data, string mimeType);
 }
 
@@ -114,16 +114,7 @@ public class SystemService : BackgroundService, ISystemService
             _logger.LogDebug($"Received {e.GetType().Name}");
             
             // Rebuild RealtimeAgent
-            lock (_agentRunLock)
-            {
-                if (_agentRunning)
-                {
-                    _agentRebuildPending = true;
-                    CancelHangupToken(); // ends the conversation; the main loop then disposes the agent
-                }
-                else
-                    DisposeRealtimeAgent();
-            }
+            ResetSession();
         });
     }
 
@@ -303,6 +294,8 @@ public class SystemService : BackgroundService, ISystemService
                                     _bus.Publish<StartListeningEvent>(this);
                                 else if (state == StateUpdate.SpeakingStopped)
                                     _bus.Publish<TalkLevelEvent>(new TalkLevelEvent(this, null, false));
+                                else if (state == StateUpdate.SessionReplaced)
+                                    ClearImagesOfEndedSession();
                             },
                             meterAction: level => _bus.Publish<TalkLevelEvent>(new TalkLevelEvent(this, level, true)),
                             pendingImages: _pendingImages,
@@ -487,15 +480,43 @@ public class SystemService : BackgroundService, ISystemService
         CancelHangupToken();
     }
 
-    public void DisposeRealtimeAgent()
+    /// <summary>
+    /// Ends the realtime session so that the next conversation starts a new one: the model loses
+    /// everything said in it, and the uploaded pictures and their transcripts are dropped with it.
+    /// During a conversation this hangs up and the main loop disposes the agent when the
+    /// conversation ends; otherwise the agent is disposed at once.
+    /// </summary>
+    public void ResetSession()
+    {
+        lock (_agentRunLock)
+        {
+            if (_agentRunning)
+            {
+                _agentRebuildPending = true;
+                CancelHangupToken(); // ends the conversation; the main loop then disposes the agent
+            }
+            else
+                DisposeRealtimeAgent();
+        }
+    }
+
+    // Only safe while no conversation is running (the agent's session and audio devices would be
+    // disposed under it): during one, use ResetSession, which defers this to the main loop.
+    private void DisposeRealtimeAgent()
     {
         _realtimeAgent?.Dispose();
         _realtimeAgent = null;
         _realtimeAgentCreatedAt = null;
         _realtimeAgentLastUsedAt = null;
 
-        // Images already in the disposed session are gone from the model's context; keep only
-        // those still queued for delivery to the next session.
+        ClearImagesOfEndedSession();
+    }
+
+    // Images already in an ended session are gone from the model's context; keep only those still
+    // queued for delivery to the next session. Called when the agent is disposed, and when it
+    // replaces a lost session with a new one (a silent reconnect).
+    private void ClearImagesOfEndedSession()
+    {
         _imageStore.Clear(keep: _pendingImages.Snapshot());
     }
 

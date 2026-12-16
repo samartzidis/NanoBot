@@ -129,6 +129,7 @@ public class Program
 
                 services.AddSingleton<AudioOutputEngine>();
                 services.AddSingleton<IVolumeAnnouncerService, VolumeAnnouncerService>();
+                services.AddSingleton<IImageTranscriber, ImageTranscriber>();
                 services.AddSingleton<IUploadedImageStore, UploadedImageStore>();
                 services.AddSingleton<IRealtimeAgentFactory, RealtimeAgentFactory>();
                 services.AddSingleton<ILocalTtsService, LocalTtsService>();

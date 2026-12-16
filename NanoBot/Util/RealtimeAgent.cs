@@ -7,7 +7,6 @@ using NanoBot.Services;
 using OpenAI.Realtime;
 using Pv;
 using System.ClientModel;
-using System.Collections.Concurrent;
 using System.Threading.Channels;
 using System.Text;
 
@@ -34,7 +33,10 @@ public enum StateUpdate
 {
     Ready,
     SpeakingStarted,
-    SpeakingStopped
+    SpeakingStopped,
+
+    /// <summary>The previous session was lost and replaced by a new one: everything in it is gone.</summary>
+    SessionReplaced
 }
 
 /// <summary>
@@ -61,14 +63,20 @@ public sealed class RealtimeAgent : IDisposable
     // See https://community.openai.com/t/how-to-properly-cancel-response-on-websockets/1370880
     private const string ErrCodeResponseCancelNotActive = "response_cancel_not_active";
 
-    // Benign race, other half of the one above: our barge-in also sends conversation.item.truncate
-    // with an audioEndMs snapshot taken from local playback state. If the response finished
-    // naturally around the same time (see ErrCodeResponseCancelNotActive), the item's audio is
-    // already final by the time the server processes our truncate, and the server rejects it with
-    // "invalid_value" because the requested truncation point is now longer than the (already
-    // complete and unchangeable) item content. There's nothing left to truncate at that point, so
-    // it's ignored the same way. "invalid_value" alone is too generic to blanket-ignore, so this
-    // also checks the message text.
+    // The server rejects a barge-in conversation.item.truncate whose audio_end_ms is past the end
+    // of the item's audio ("Audio content of Xms is already shorter than Yms"). Truncating an item
+    // that has already finished is accepted; only a point past its end is rejected. The item's
+    // length is counted before the SpeechSpeed change, so before the truncate point was scaled by
+    // SpeechSpeed (barge-in code) a late barge-in at speed 0.9 went past the end. Since that
+    // scaling, not expected (checked 2026-12-16, gpt-realtime-2.1-mini, speeds 0.5-1.5: a
+    // truncate at the very end of playback lands 0 ms (speed 1.0) to ~100 ms inside the item), so
+    // seeing it means the playback position maths is off. Still ignored rather than faulting the
+    // session: a failed truncate only means the model assumes a little more of its answer was heard.
+    // "invalid_value" alone is too generic to blanket-ignore, so this also checks the message text.
+    // There is nothing better to match on (checked 2026-12-16): the server leaves event_id and
+    // param empty in this error even when the truncate carries an event_id (it does echo it for
+    // response_cancel_not_active), and the OpenAI SDK, up to 2.15.0, has no constants for any
+    // Realtime error codes.
     private const string ErrCodeInvalidValue = "invalid_value";
     private const string ErrMessageAudioContentAlreadyShorter = "already shorter";
 
@@ -87,6 +95,8 @@ public sealed class RealtimeAgent : IDisposable
     private readonly IEventBus _bus;
     private readonly RealtimeAgentOptions _options;
     private readonly AudioOutputEngine _audioOutputEngine;
+    // Images a tool asked to show again; added after that tool's output (see ImageViewQueue)
+    private readonly ImageViewQueue _imageViews;
     private readonly object _speakerLock = new();
     private readonly Dictionary<string, StringBuilder> _functionArgumentBuildersById = new();
 
@@ -142,13 +152,14 @@ public sealed class RealtimeAgent : IDisposable
     private string _currentStreamingItemId;
     private int _audioBytesSentToSpeaker;
 
-    public RealtimeAgent(ILogger<RealtimeAgent> logger, IReadOnlyList<AIFunction> tools, IEventBus bus, IOptions<RealtimeAgentOptions> options, AudioOutputEngine audioOutputEngine)
+    public RealtimeAgent(ILogger<RealtimeAgent> logger, IReadOnlyList<AIFunction> tools, IEventBus bus, IOptions<RealtimeAgentOptions> options, AudioOutputEngine audioOutputEngine, ImageViewQueue imageViews = null)
     {
         _logger = logger;
         _tools = tools;
         _bus = bus;
         _options = options.Value;
         _audioOutputEngine = audioOutputEngine;
+        _imageViews = imageViews;
     }
 
 
@@ -184,6 +195,10 @@ public sealed class RealtimeAgent : IDisposable
             _logger.LogWarning("[Session connection lost - reconnecting...]");
             _bus.Publish<LedBlinkEvent>(this);
             await ResetSessionAsync();
+
+            // Reported before the new session starts, so anything tied to the old one (e.g.
+            // its uploaded images) is dropped before images are delivered to the new one
+            stateUpdateAction?.Invoke(StateUpdate.SessionReplaced);
         }
 
         // Start a new conversation session
@@ -290,7 +305,7 @@ public sealed class RealtimeAgent : IDisposable
 
         try
         {
-            await SendImageAsync(session!, image, cancellationToken);
+            await SendImageAsync(session!, image, $"[Uploaded image {image.Label}]", cancellationToken);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -307,12 +322,14 @@ public sealed class RealtimeAgent : IDisposable
 
         while (pendingImages.TryPeek(out var image))
         {
-            await SendImageAsync(session, image, cancellationToken);
+            await SendImageAsync(session, image, $"[Uploaded image {image.Label}]", cancellationToken);
             pendingImages.RemoveFirst();
         }
     }
 
-    private async Task SendImageAsync(RealtimeSessionClient session, StoredImage image, CancellationToken cancellationToken)
+    /// <param name="caption">Text sent with the image; it names the image's label, which the model uses
+    /// to refer to it in tool calls (e.g. PowerAI imageIds, DocumentsPlugin).</param>
+    private async Task SendImageAsync(RealtimeSessionClient session, StoredImage image, string caption, CancellationToken cancellationToken)
     {
         var (label, data, mimeType) = image;
 
@@ -324,8 +341,7 @@ public sealed class RealtimeAgent : IDisposable
 #pragma warning disable SCME0001 // JsonPatch is an evaluation-only SDK API
         imagePart.Patch.Set("$.image_url"u8, dataUrl);
 #pragma warning restore SCME0001
-        // The label tells the model how to refer to this image in tool calls (e.g. PowerAI imageIds)
-        var labelPart = new RealtimeInputTextMessageContentPart($"[Uploaded image {label}]");
+        var labelPart = new RealtimeInputTextMessageContentPart(caption);
         var item = RealtimeItem.CreateUserMessageItem(new RealtimeMessageContentPart[] { labelPart, imagePart });
         await session.AddItemAsync(item, cancellationToken);
         _logger.LogDebug($"[Image {label} added to conversation: {mimeType}, {data.Length} bytes]");
@@ -634,7 +650,20 @@ public sealed class RealtimeAgent : IDisposable
                                 functionOutput: $"Error: {ex.Message}");
                         }
 
-                        await session.AddItemAsync(functionOutputItem, sessionToken);
+                        try
+                        {
+                            await session.AddItemAsync(functionOutputItem, sessionToken);
+
+                            // Images the tool asked to show go right after its output, so the
+                            // follow-up response (started at ResponseDone) sees them.
+                            foreach (var image in _imageViews?.TakeAll() ?? [])
+                                await SendImageAsync(session, image, $"[Image {image.Label}, shown again because you asked to view it]", sessionToken);
+                        }
+                        finally
+                        {
+                            // Never carry a view over to a later tool call
+                            _imageViews?.TakeAll();
+                        }
                     }
                 }
                 // Input audio transcription completed (only if whisper transcription is enabled)
@@ -729,7 +758,7 @@ public sealed class RealtimeAgent : IDisposable
                     var param = err?.ParameterName;
                     var clientEventId = err?.EventId;
 
-                    bool isBenignTruncateRace = code == ErrCodeInvalidValue
+                    bool isTruncatePastItemEnd = code == ErrCodeInvalidValue
                         && msg.Contains(ErrMessageAudioContentAlreadyShorter, StringComparison.OrdinalIgnoreCase);
 
                     if (code == ErrCodeConversationAlreadyHasActiveResponse)
@@ -740,7 +769,7 @@ public sealed class RealtimeAgent : IDisposable
                             "[Realtime API benign error - ignored: code={Code} kind={Kind} param={Param} clientEventId={ClientEventId} message={Message}]",
                             code, kind, param, clientEventId, msg);
                     }
-                    else if (code == ErrCodeResponseCancelNotActive || isBenignTruncateRace)
+                    else if (code == ErrCodeResponseCancelNotActive || isTruncatePastItemEnd)
                     {
                         _logger.LogWarning(
                             "[Realtime API benign error - ignored: code={Code} kind={Kind} param={Param} clientEventId={ClientEventId} message={Message}]",

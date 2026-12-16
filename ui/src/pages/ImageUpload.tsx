@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Box, Button, CircularProgress, Stack, Typography, useMediaQuery } from '@mui/material';
 import ReactCrop, { type Crop, type PixelCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { apiBaseUrl } from '../config';
@@ -29,6 +29,8 @@ function getCroppedBlob(image: HTMLImageElement, crop: PixelCrop): Promise<Blob>
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not encode image.'))), 'image/jpeg', JPEG_QUALITY));
 }
 
+const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
+
 const ImageUpload: React.FC = () => {
   const cameraInput = useRef<HTMLInputElement>(null);
   const libraryInput = useRef<HTMLInputElement>(null);
@@ -40,6 +42,10 @@ const ImageUpload: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  // Drag and drop only exists with a mouse or trackpad, so the drop box is not shown on phones
+  const canDrop = useMediaQuery('(pointer: fine)');
 
   useEffect(() => {
     if (!sourceFile) {
@@ -51,17 +57,77 @@ const ImageUpload: React.FC = () => {
     return () => URL.revokeObjectURL(url);
   }, [sourceFile]);
 
-  const onFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // allow selecting the same file again
-    if (!file) return;
+  // Every way of getting a picture (camera, library, drop, paste) ends here: the first image of the
+  // files given is shown for cropping. The page sends one picture at a time.
+  const pickFiles = useCallback((files: File[]) => {
+    const images = files.filter(f => f.type.startsWith('image/'));
+    setSent(false);
+    if (images.length === 0) {
+      setNotice(null);
+      setError('That is not a picture. Use a JPEG, PNG, WebP or GIF image.');
+      return;
+    }
 
     setError(null);
-    setSent(false);
+    setNotice(files.length > 1 ? 'Only the first picture was used. Send the others one at a time.' : null);
     setCrop(undefined);
     setCompletedCrop(undefined);
-    setSourceFile(file);
+    setSourceFile(images[0]);
+  }, []);
+
+  const onFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = ''; // allow selecting the same file again
+    if (files.length > 0) pickFiles(files);
   };
+
+  // Drop anywhere on the page, or paste (Ctrl+V). Listening on the window also stops the browser
+  // from opening a picture dropped outside the drop box, which would leave the page.
+  useEffect(() => {
+    let depth = 0; // dragenter/dragleave fire for every element crossed; count to know when the drag left the page
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth++;
+      setDragging(true);
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = busy ? 'none' : 'copy';
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (!busy && files.length > 0) pickFiles(files);
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.files ?? []);
+      if (busy || files.length === 0) return; // plain text: nothing to do
+      e.preventDefault();
+      pickFiles(files);
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [busy, pickFiles]);
 
   const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const { width, height } = e.currentTarget;
@@ -85,6 +151,7 @@ const ImageUpload: React.FC = () => {
         throw new Error(body?.error ?? `Upload failed (${response.status}).`);
       }
       setSent(true);
+      setNotice(null);
       setSourceFile(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.');
@@ -110,6 +177,27 @@ const ImageUpload: React.FC = () => {
         Choose from library
       </Button>
 
+      {canDrop && (
+        <Box
+          onClick={() => !busy && libraryInput.current?.click()}
+          sx={{
+            border: 2,
+            borderStyle: 'dashed',
+            borderColor: dragging ? 'primary.main' : 'divider',
+            bgcolor: dragging ? 'action.hover' : 'transparent',
+            borderRadius: 1,
+            p: 3,
+            textAlign: 'center',
+            cursor: busy ? 'default' : 'pointer',
+            transition: 'border-color 0.15s, background-color 0.15s',
+          }}
+        >
+          <Typography variant="body2" color={dragging ? 'primary' : 'text.secondary'}>
+            {dragging ? 'Drop the picture to use it' : 'Or drop a picture here, or paste one (Ctrl+V)'}
+          </Typography>
+        </Box>
+      )}
+
       {sourceUrl && (
         <Button variant="contained" color="success" size="large" disabled={busy} onClick={send}>
           Send
@@ -125,13 +213,14 @@ const ImageUpload: React.FC = () => {
             minWidth={MIN_CROP_PX}
             minHeight={MIN_CROP_PX}
           >
-            <img ref={imgRef} src={sourceUrl} alt="Selected" onLoad={onImageLoad} style={{ width: '100%' }} />
+            <img ref={imgRef} src={sourceUrl} alt="Selected" onLoad={onImageLoad} draggable={false} style={{ width: '100%' }} />
           </ReactCrop>
         </Box>
       )}
 
       {busy && <CircularProgress sx={{ alignSelf: 'center' }} />}
       {sent && <Alert severity="success">Picture sent.</Alert>}
+      {notice && <Alert severity="info">{notice}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
   );

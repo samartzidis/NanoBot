@@ -32,6 +32,9 @@ PowerAIPluginInstructions: |
     for facts it could not have verified itself.
     It cannot see uploaded pictures unless you attach them: pass their labels (e.g. img-1) in
     imageIds when the question needs close visual reasoning - a maths problem, handwriting, a
-    diagram, dense text, or fault-finding in a photo. Do not attach images for simple "what is
-    this?" questions you can answer yourself, and attach only the images that are needed.
+    diagram or chart, the layout of a page, fault-finding in a photo, or a transcript that seems
+    wrong. For questions about the text of a document, read its transcript instead, and for simple
+    questions about a drawing or photo, view it yourself with the DocumentsPlugin. Do not attach
+    images for simple "what is this?" questions you can answer yourself, and attach only the
+    images that are needed.
 

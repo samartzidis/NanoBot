@@ -33,33 +33,18 @@ public class SystemManagerPlugin
         await _systemService.NotifyConversationEnd();
     }
 
-    [Description("Turns off the system. Only call this tool when you are clearly asked to turn yourself (the system) off.")]
+    [Description("Turns off the system. Only call this tool when you are clearly asked to 'turn off' or 'shutdown'.")]
     public async Task TurnOff()
     {
         _logger.LogDebug($"{nameof(TurnOff)} tool invoked.");
 
         await _localTtsService.SpeakIpaAsync(IpaPhrases.TurningOff);
 
-        _systemService.DisposeRealtimeAgent();
+        _systemService.ResetSession();
 
         if (PlatformUtil.IsLinuxPlatform())
         {
             ShellExecute("sudo", "shutdown now");
-        }
-    }
-
-    [Description("Restarts the system. Only call this tool when you are clearly asked to restart yourself (the system).")]
-    public async Task Restart()
-    {
-        _logger.LogDebug($"{nameof(Restart)} tool invoked.");
-
-        await _localTtsService.SpeakIpaAsync(IpaPhrases.Restarting);
-
-        _systemService.DisposeRealtimeAgent();
-
-        if (PlatformUtil.IsLinuxPlatform())
-        {
-            ShellExecute("sudo", "reboot");
         }
     }
 

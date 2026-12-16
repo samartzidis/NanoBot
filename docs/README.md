@@ -46,6 +46,8 @@ A built-in web page (`http://nanobot` or the robot's IP address) for setting up 
 
 ## Operation
 
+For a step-by-step guide with screenshots, from connecting NanoBot to your WiFi to the first conversation, see the [User Guide](UserGuide.md).
+
 It is activated by user configurable wake words or by pressing the *talk/hangup* button on its head.
 
 The speakerphone's volume buttons change the volume in 10 steps; when you stop pressing, NanoBot says the new level (for example "seven"), unless it is speaking at that moment. The volume can also be set by voice, for example "volume 5" or "louder".

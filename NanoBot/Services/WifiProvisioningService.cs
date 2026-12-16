@@ -450,6 +450,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
     {
         var cancellationToken = _stoppingToken;
         var connected = false;
+        string address = null;
 
         try
         {
@@ -463,7 +464,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
                 var error = await _networkManager.ConnectAsync(_device, ssid, password, cancellationToken);
                 if (error == null)
                 {
-                    var address = await _networkManager.GetIpv4Async(_device, cancellationToken);
+                    address = await _networkManager.GetIpv4Async(_device, cancellationToken);
                     _logger.LogInformation($"WiFi setup: connected to '{ssid}', address {address}.");
                     ExitSetupMode();
                     connected = true;
@@ -495,6 +496,29 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
         // After a failure the hotspot is back, and the setup page shows which network failed and why (LastError).
         await SpeakIpaAsync(connected ? IpaPhrases.Connected : IpaPhrases.ConnectionFailed, cancellationToken);
+
+        // The phone was dropped from the hotspot, so the address can only be told by voice.
+        if (connected && !string.IsNullOrEmpty(address))
+            await AnnounceAddressAsync(address, cancellationToken);
+    }
+
+    private async Task AnnounceAddressAsync(string address, CancellationToken cancellationToken)
+    {
+        // "192. 168. 0. 187.": each part its own sentence, so espeak pauses at the dots instead of saying "dot".
+        // Said twice, with a pause in between, like the PIN.
+        var text = address.Replace(".", ". ") + ".";
+        for (var i = 0; i < 2; i++)
+        {
+            try
+            {
+                await Task.Delay(PinRepeatPause, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            await SpeakAsync(text, cancellationToken);
+        }
     }
 
     // After a failed attempt: the hotspot comes back (same PIN), and its idle timer starts over.

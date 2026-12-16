@@ -7,7 +7,6 @@ using NanoBot.Services;
 using OpenAI.Realtime;
 using Pv;
 using System.ClientModel;
-using System.Collections.Concurrent;
 using System.Threading.Channels;
 using System.Text;
 
@@ -64,17 +63,20 @@ public sealed class RealtimeAgent : IDisposable
     // See https://community.openai.com/t/how-to-properly-cancel-response-on-websockets/1370880
     private const string ErrCodeResponseCancelNotActive = "response_cancel_not_active";
 
-    // Benign race, other half of the one above: our barge-in also sends conversation.item.truncate
-    // with an audioEndMs snapshot taken from local playback state. If the response finished
-    // naturally around the same time (see ErrCodeResponseCancelNotActive), the item's audio is
-    // already final by the time the server processes our truncate, and the server rejects it with
-    // "invalid_value" because the requested truncation point is now longer than the (already
-    // complete and unchangeable) item content. There's nothing left to truncate at that point, so
-    // it's ignored the same way. "invalid_value" alone is too generic to blanket-ignore, so this
-    // also checks the message text. There is nothing better to match on (checked 2026-12-16): the
-    // server leaves event_id and param empty in this error even when the truncate carries an
-    // event_id (it does echo it for response_cancel_not_active), and the OpenAI SDK, up to 2.15.0,
-    // has no constants for any Realtime error codes.
+    // The server rejects a barge-in conversation.item.truncate whose audio_end_ms is past the end
+    // of the item's audio ("Audio content of Xms is already shorter than Yms"). Truncating an item
+    // that has already finished is accepted; only a point past its end is rejected. The item's
+    // length is counted before the SpeechSpeed change, so before the truncate point was scaled by
+    // SpeechSpeed (barge-in code) a late barge-in at speed 0.9 went past the end. Since that
+    // scaling, not expected (checked 2026-12-16, gpt-realtime-2.1-mini, speeds 0.5-1.5: a
+    // truncate at the very end of playback lands 0 ms (speed 1.0) to ~100 ms inside the item), so
+    // seeing it means the playback position maths is off. Still ignored rather than faulting the
+    // session: a failed truncate only means the model assumes a little more of its answer was heard.
+    // "invalid_value" alone is too generic to blanket-ignore, so this also checks the message text.
+    // There is nothing better to match on (checked 2026-12-16): the server leaves event_id and
+    // param empty in this error even when the truncate carries an event_id (it does echo it for
+    // response_cancel_not_active), and the OpenAI SDK, up to 2.15.0, has no constants for any
+    // Realtime error codes.
     private const string ErrCodeInvalidValue = "invalid_value";
     private const string ErrMessageAudioContentAlreadyShorter = "already shorter";
 
@@ -756,7 +758,7 @@ public sealed class RealtimeAgent : IDisposable
                     var param = err?.ParameterName;
                     var clientEventId = err?.EventId;
 
-                    bool isBenignTruncateRace = code == ErrCodeInvalidValue
+                    bool isTruncatePastItemEnd = code == ErrCodeInvalidValue
                         && msg.Contains(ErrMessageAudioContentAlreadyShorter, StringComparison.OrdinalIgnoreCase);
 
                     if (code == ErrCodeConversationAlreadyHasActiveResponse)
@@ -767,7 +769,7 @@ public sealed class RealtimeAgent : IDisposable
                             "[Realtime API benign error - ignored: code={Code} kind={Kind} param={Param} clientEventId={ClientEventId} message={Message}]",
                             code, kind, param, clientEventId, msg);
                     }
-                    else if (code == ErrCodeResponseCancelNotActive || isBenignTruncateRace)
+                    else if (code == ErrCodeResponseCancelNotActive || isTruncatePastItemEnd)
                     {
                         _logger.LogWarning(
                             "[Realtime API benign error - ignored: code={Code} kind={Kind} param={Param} clientEventId={ClientEventId} message={Message}]",

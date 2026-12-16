@@ -34,7 +34,10 @@ public enum StateUpdate
 {
     Ready,
     SpeakingStarted,
-    SpeakingStopped
+    SpeakingStopped,
+
+    /// <summary>The previous session was lost and replaced by a new one: everything in it is gone.</summary>
+    SessionReplaced
 }
 
 /// <summary>
@@ -187,6 +190,10 @@ public sealed class RealtimeAgent : IDisposable
             _logger.LogWarning("[Session connection lost - reconnecting...]");
             _bus.Publish<LedBlinkEvent>(this);
             await ResetSessionAsync();
+
+            // Reported before the new session starts, so anything tied to the old one (e.g.
+            // its uploaded images) is dropped before images are delivered to the new one
+            stateUpdateAction?.Invoke(StateUpdate.SessionReplaced);
         }
 
         // Start a new conversation session

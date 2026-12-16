@@ -294,6 +294,8 @@ public class SystemService : BackgroundService, ISystemService
                                     _bus.Publish<StartListeningEvent>(this);
                                 else if (state == StateUpdate.SpeakingStopped)
                                     _bus.Publish<TalkLevelEvent>(new TalkLevelEvent(this, null, false));
+                                else if (state == StateUpdate.SessionReplaced)
+                                    ClearImagesOfEndedSession();
                             },
                             meterAction: level => _bus.Publish<TalkLevelEvent>(new TalkLevelEvent(this, level, true)),
                             pendingImages: _pendingImages,
@@ -507,8 +509,14 @@ public class SystemService : BackgroundService, ISystemService
         _realtimeAgentCreatedAt = null;
         _realtimeAgentLastUsedAt = null;
 
-        // Images already in the disposed session are gone from the model's context; keep only
-        // those still queued for delivery to the next session.
+        ClearImagesOfEndedSession();
+    }
+
+    // Images already in an ended session are gone from the model's context; keep only those still
+    // queued for delivery to the next session. Called when the agent is disposed, and when it
+    // replaces a lost session with a new one (a silent reconnect).
+    private void ClearImagesOfEndedSession()
+    {
         _imageStore.Clear(keep: _pendingImages.Snapshot());
     }
 

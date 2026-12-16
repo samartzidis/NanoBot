@@ -72,11 +72,12 @@ public interface ISoftwareUpdateService
 /// Updates NanoBot from the GitHub releases on request (from the web page): downloads the
 /// linux-arm64 bundle, checks it, unpacks it next to the app directory and hands over to a
 /// small shell script started with systemd-run. The script runs outside NanoBot's service, so it
-/// survives stopping it: it stops the service, builds the new version as &lt;app&gt;.new (a copy of
-/// the app directory with the new files copied over it, so files that are not in the bundle, such
-/// as appsettings.user.json, memories.json and the logs, are kept), swaps it in with two renames
-/// (the old directory becomes &lt;app&gt;.prev) and starts the service. The live app directory is
-/// never changed in place, so a power cut leaves the old or the new version complete.
+/// survives stopping it: it stops the service, builds the new version as &lt;app&gt;.new (the bundle's
+/// files plus the settings saved from the web page, appsettings.*.json, and memories.json from the app
+/// directory; nothing else comes across, so the logs start afresh and files an older version left
+/// behind are gone), swaps it in with two renames (the old directory becomes &lt;app&gt;.prev) and
+/// starts the service. The live app directory is never changed in place, so a power cut leaves the old
+/// or the new version complete.
 /// </summary>
 public class SoftwareUpdateService : ISoftwareUpdateService
 {
@@ -545,9 +546,9 @@ public class SoftwareUpdateService : ISoftwareUpdateService
     // Its output goes to the journal (journalctl -u nanobot-update).
     private const string UpdaterScript = """
         #!/bin/sh
-        # NanoBot updater, written by SoftwareUpdateService. Builds the new version as <app>.new (a copy of
-        # the app directory with the unpacked bundle from <app>.update/files copied over it), then swaps it
-        # in with two renames; the old directory becomes <app>.prev. The live app directory is never
+        # NanoBot updater, written by SoftwareUpdateService. Builds the new version as <app>.new (the
+        # unpacked bundle from <app>.update/files, plus the files kept from the app directory), then swaps
+        # it in with two renames; the old directory becomes <app>.prev. The live app directory is never
         # changed in place: a power cut before the swap leaves the old version, after it the new one, and
         # in the moment between the renames <app>.new and <app>.prev are both complete.
         APP="$1"
@@ -555,6 +556,10 @@ public class SoftwareUpdateService : ISoftwareUpdateService
         STAGING="$APP.update"
         NEW="$APP.new"
         PREV="$APP.prev"
+
+        # What an update keeps from the app directory: names or shell patterns of files (or folders)
+        # directly in it, separated by spaces. Everything else there is replaced by the bundle.
+        KEEP="appsettings.*.json memories.json"
 
         case "$APP" in
           /*/*) ;;
@@ -574,13 +579,35 @@ public class SoftwareUpdateService : ISoftwareUpdateService
         # its new copy and the staging files.
         rm -rf "$NEW" "$PREV"
 
+        # The new version starts from the bundle alone, so nothing an older version left behind comes
+        # across (files of a removed dependency, old web page assets, unpacked wake word models, which
+        # NanoBot unpacks again when it starts). Only the files in KEEP come across (the settings saved
+        # from the web page and the memories); they win over a file of the same name in the bundle. The
+        # logs and appsettings.local.yaml (for development only) are not kept.
         echo "Building the new version in $NEW"
-        if ! cp -a "$APP" "$NEW" || ! cp -a "$STAGING/files/." "$NEW/"; then
+        if ! cp -a "$STAGING/files" "$NEW" || ! chown --reference="$APP" "$NEW" || ! chmod --reference="$APP" "$NEW"; then
           echo "Copy failed; starting the old version again"
           rm -rf "$NEW" "$STAGING"
           systemctl start "$SERVICE"
           exit 1
         fi
+        if ! cd "$APP"; then
+          echo "Could not enter $APP; starting the old version again"
+          rm -rf "$NEW" "$STAGING"
+          systemctl start "$SERVICE"
+          exit 1
+        fi
+        for FILE in $KEEP; do # the patterns are matched here, in the app directory
+          [ -e "$FILE" ] || continue # also a pattern that matched nothing
+          echo "Keeping $FILE"
+          if ! cp -a "$FILE" "$NEW/"; then
+            echo "Could not copy $FILE; starting the old version again"
+            rm -rf "$NEW" "$STAGING"
+            systemctl start "$SERVICE"
+            exit 1
+          fi
+        done
+        cd /
         sync
 
         echo "Swapping in the new version; the old one is kept as $PREV"

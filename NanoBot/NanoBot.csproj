@@ -44,8 +44,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- For development only: copied next to the build, never into a publish (it can hold an API key). -->
     <None Update="appsettings.local.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
     <None Update="appsettings.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -62,16 +64,6 @@
     <None Update="wwwroot\jsonforms\index.html">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Remove="Resources\models\constantina.onnx" />
-    <None Remove="Resources\models\hey_anna.onnx" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\models\constantina.onnx" />
-    <EmbeddedResource Include="Resources\models\hey_anna.onnx" />
   </ItemGroup>
 
   <!-- Builds the React UI (../ui) into wwwroot. Runs automatically on publish; for a regular build use -p:BuildUI=true. -->

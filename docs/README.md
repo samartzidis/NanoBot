@@ -305,7 +305,7 @@ NanoBot runs as `root`. This gives it access to the GPIO pins, the LED PWM outpu
    sudo tar -xzf NanoBot-*-linux-arm64.tar.gz -C /opt/NanoBot
    ```
 
-   The folder belongs to `root`, like the service that runs from it, so only `root` can change the program NanoBot runs. Use `sudo` to edit files there (e.g. `sudo nano /opt/NanoBot/appsettings.local.yaml`).
+   The folder belongs to `root`, like the service that runs from it, so only `root` can change the program NanoBot runs. Use `sudo` to edit files there (e.g. `sudo nano /opt/NanoBot/appsettings.user.json`).
 
 2. Check if NanoBot works when running from the console by running: `cd /opt/NanoBot && sudo ./NanoBot` (press Ctrl\+C to stop it). Once the service is installed, stop it first (`sudo systemctl stop NanoBot`), since only one NanoBot can use the microphone, the LEDs and port 80 at a time.
 
@@ -354,7 +354,7 @@ With the service running, open the web page at `http://<board name>` (e.g. `http
 
 Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`); the first installation is described in *Step 4: Install NanoBot*.
 
-Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. While it installs, the eyes cycle through the rainbow colours and NanoBot says "Updating", then it restarts with the new version. Your settings, memories and logs are kept, and the previous version is kept in `/opt/NanoBot.prev`.
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. While it installs, the eyes cycle through the rainbow colours and NanoBot says "Updating", then it restarts with the new version. Your settings (`appsettings.*.json`) and memories (`memories.json`) are kept; everything else in `/opt/NanoBot` is replaced by the new version, so the logs start afresh and files you added there by hand are not carried over. The previous version is kept, complete, in `/opt/NanoBot.prev`.
 
 Notes:
 

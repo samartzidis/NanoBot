@@ -44,8 +44,6 @@ public class WakeWordService : IWakeWordService
         _logger = logger;
         _appConfigOptions = appConfigOptions;
         _bus = bus;
-
-        typeof(WakeWordService).Assembly.ExtractModels(); // Extract local wake word models (from embedded resources)
     }
     
     public async Task<string> WaitForWakeWordAsync(CancellationToken cancellationToken = default)

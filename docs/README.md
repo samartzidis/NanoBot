@@ -97,6 +97,17 @@ Each eye is a small piece of stripboard, 4 strips by 5 holes, with the RGB LED s
 
 ![Eye LED board](solderable-breadboard-eyes.svg "Eye LED board")
 
+<table>
+  <tr>
+    <td align="center"><a href="build-eye-board-cut.jpg"><img src="build-eye-board-cut.jpg" width="400" alt="Stripboard with cut strips"/></a><br/>The stripboard with its strips cut between holes 2 and 3</td>
+    <td align="center"><a href="build-eye-boards-resistors.jpg"><img src="build-eye-boards-resistors.jpg" width="400" alt="Eye boards with resistors"/></a><br/>Both eye boards, resistors on the front</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="build-eye-boards-wired.jpg"><img src="build-eye-boards-wired.jpg" width="400" alt="Eye boards with their cables"/></a><br/>The cables, ending in one Dupont connector for the board's header</td>
+    <td align="center"><a href="build-inside-head.jpg"><img src="build-inside-head.jpg" width="400" alt="Inside the head"/></a><br/>Inside the head: eye boards in place, button and connector wired to an Orange Pi Zero 2W</td>
+  </tr>
+</table>
+
 #### Wiring: Raspberry Pi Zero 2 W
 
 - **Ground** (physical **Pin 34**) ⇒ Push **button** terminal 1 (of 2) and to the 2 RGB LED common cathode pins.
@@ -341,7 +352,7 @@ With the service running, open the web page at `http://<board name>` (e.g. `http
 
 Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`); the first installation is described in *Step 4: Install NanoBot*.
 
-Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. While it installs, the eyes cycle through the rainbow colours and NanoBot says "Updating", then it restarts with the new version. Your settings, memories and logs are kept, and the previous version is kept in `/opt/NanoBot.prev`. `appsettings.yaml` is replaced by every update, so put your own settings in the web page or `appsettings.local.yaml`.
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. While it installs, the eyes cycle through the rainbow colours and NanoBot says "Updating", then it restarts with the new version. Your settings, memories and logs are kept, and the previous version is kept in `/opt/NanoBot.prev`.
 
 Notes:
 

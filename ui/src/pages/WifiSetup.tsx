@@ -4,6 +4,8 @@ import {
   Box,
   Button,
   CircularProgress,
+  IconButton,
+  InputAdornment,
   List,
   ListItemButton,
   ListItemText,
@@ -20,6 +22,8 @@ import {
   SignalWifi3BarLock,
   SignalWifi4Bar,
   SignalWifi4BarLock,
+  Visibility,
+  VisibilityOff,
 } from '@mui/icons-material';
 import { apiBaseUrl } from '../config';
 
@@ -59,6 +63,7 @@ const WifiSetup: React.FC = () => {
   const [networks, setNetworks] = useState<WifiNetwork[]>([]);
   const [selected, setSelected] = useState<WifiNetwork | null>(null);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false); // hidden at first: others may see the screen
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -177,12 +182,29 @@ const WifiSetup: React.FC = () => {
       {needsPassword && ssid && (
         <TextField
           label="Password"
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           value={password}
           onChange={e => setPassword(e.target.value)}
           error={password.length > 0 && !passwordValid}
           helperText={password.length > 0 && !passwordValid ? 'A WiFi password has 8 to 63 characters.' : ' '}
           autoComplete="off"
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  {/* Keeps the field focused, so a phone's keyboard stays open. */}
+                  <IconButton
+                    edge="end"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(s => !s)}
+                    onMouseDown={e => e.preventDefault()}
+                  >
+                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
         />
       )}
 

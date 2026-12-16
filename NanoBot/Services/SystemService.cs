@@ -10,7 +10,7 @@ namespace NanoBot.Services;
 public interface ISystemService : IHostedService
 {
     Task NotifyConversationEnd();
-    void DisposeRealtimeAgent();
+    void ResetSession();
     Task AddImageAsync(byte[] data, string mimeType);
 }
 
@@ -114,16 +114,7 @@ public class SystemService : BackgroundService, ISystemService
             _logger.LogDebug($"Received {e.GetType().Name}");
             
             // Rebuild RealtimeAgent
-            lock (_agentRunLock)
-            {
-                if (_agentRunning)
-                {
-                    _agentRebuildPending = true;
-                    CancelHangupToken(); // ends the conversation; the main loop then disposes the agent
-                }
-                else
-                    DisposeRealtimeAgent();
-            }
+            ResetSession();
         });
     }
 
@@ -487,7 +478,29 @@ public class SystemService : BackgroundService, ISystemService
         CancelHangupToken();
     }
 
-    public void DisposeRealtimeAgent()
+    /// <summary>
+    /// Ends the realtime session so that the next conversation starts a new one: the model loses
+    /// everything said in it, and the uploaded pictures and their transcripts are dropped with it.
+    /// During a conversation this hangs up and the main loop disposes the agent when the
+    /// conversation ends; otherwise the agent is disposed at once.
+    /// </summary>
+    public void ResetSession()
+    {
+        lock (_agentRunLock)
+        {
+            if (_agentRunning)
+            {
+                _agentRebuildPending = true;
+                CancelHangupToken(); // ends the conversation; the main loop then disposes the agent
+            }
+            else
+                DisposeRealtimeAgent();
+        }
+    }
+
+    // Only safe while no conversation is running (the agent's session and audio devices would be
+    // disposed under it): during one, use ResetSession, which defers this to the main loop.
+    private void DisposeRealtimeAgent()
     {
         _realtimeAgent?.Dispose();
         _realtimeAgent = null;

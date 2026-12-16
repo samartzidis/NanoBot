@@ -87,6 +87,8 @@ public sealed class RealtimeAgent : IDisposable
     private readonly IEventBus _bus;
     private readonly RealtimeAgentOptions _options;
     private readonly AudioOutputEngine _audioOutputEngine;
+    // Images a tool asked to show again; added after that tool's output (see ImageViewQueue)
+    private readonly ImageViewQueue _imageViews;
     private readonly object _speakerLock = new();
     private readonly Dictionary<string, StringBuilder> _functionArgumentBuildersById = new();
 
@@ -142,13 +144,14 @@ public sealed class RealtimeAgent : IDisposable
     private string _currentStreamingItemId;
     private int _audioBytesSentToSpeaker;
 
-    public RealtimeAgent(ILogger<RealtimeAgent> logger, IReadOnlyList<AIFunction> tools, IEventBus bus, IOptions<RealtimeAgentOptions> options, AudioOutputEngine audioOutputEngine)
+    public RealtimeAgent(ILogger<RealtimeAgent> logger, IReadOnlyList<AIFunction> tools, IEventBus bus, IOptions<RealtimeAgentOptions> options, AudioOutputEngine audioOutputEngine, ImageViewQueue imageViews = null)
     {
         _logger = logger;
         _tools = tools;
         _bus = bus;
         _options = options.Value;
         _audioOutputEngine = audioOutputEngine;
+        _imageViews = imageViews;
     }
 
 
@@ -290,7 +293,7 @@ public sealed class RealtimeAgent : IDisposable
 
         try
         {
-            await SendImageAsync(session!, image, cancellationToken);
+            await SendImageAsync(session!, image, $"[Uploaded image {image.Label}]", cancellationToken);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -307,12 +310,14 @@ public sealed class RealtimeAgent : IDisposable
 
         while (pendingImages.TryPeek(out var image))
         {
-            await SendImageAsync(session, image, cancellationToken);
+            await SendImageAsync(session, image, $"[Uploaded image {image.Label}]", cancellationToken);
             pendingImages.RemoveFirst();
         }
     }
 
-    private async Task SendImageAsync(RealtimeSessionClient session, StoredImage image, CancellationToken cancellationToken)
+    /// <param name="caption">Text sent with the image; it names the image's label, which the model uses
+    /// to refer to it in tool calls (e.g. PowerAI imageIds, DocumentsPlugin).</param>
+    private async Task SendImageAsync(RealtimeSessionClient session, StoredImage image, string caption, CancellationToken cancellationToken)
     {
         var (label, data, mimeType) = image;
 
@@ -324,8 +329,7 @@ public sealed class RealtimeAgent : IDisposable
 #pragma warning disable SCME0001 // JsonPatch is an evaluation-only SDK API
         imagePart.Patch.Set("$.image_url"u8, dataUrl);
 #pragma warning restore SCME0001
-        // The label tells the model how to refer to this image in tool calls (e.g. PowerAI imageIds)
-        var labelPart = new RealtimeInputTextMessageContentPart($"[Uploaded image {label}]");
+        var labelPart = new RealtimeInputTextMessageContentPart(caption);
         var item = RealtimeItem.CreateUserMessageItem(new RealtimeMessageContentPart[] { labelPart, imagePart });
         await session.AddItemAsync(item, cancellationToken);
         _logger.LogDebug($"[Image {label} added to conversation: {mimeType}, {data.Length} bytes]");
@@ -634,7 +638,20 @@ public sealed class RealtimeAgent : IDisposable
                                 functionOutput: $"Error: {ex.Message}");
                         }
 
-                        await session.AddItemAsync(functionOutputItem, sessionToken);
+                        try
+                        {
+                            await session.AddItemAsync(functionOutputItem, sessionToken);
+
+                            // Images the tool asked to show go right after its output, so the
+                            // follow-up response (started at ResponseDone) sees them.
+                            foreach (var image in _imageViews?.TakeAll() ?? [])
+                                await SendImageAsync(session, image, $"[Image {image.Label}, shown again because you asked to view it]", sessionToken);
+                        }
+                        finally
+                        {
+                            // Never carry a view over to a later tool call
+                            _imageViews?.TakeAll();
+                        }
                     }
                 }
                 // Input audio transcription completed (only if whisper transcription is enabled)

@@ -71,7 +71,10 @@ public sealed class RealtimeAgent : IDisposable
     // "invalid_value" because the requested truncation point is now longer than the (already
     // complete and unchangeable) item content. There's nothing left to truncate at that point, so
     // it's ignored the same way. "invalid_value" alone is too generic to blanket-ignore, so this
-    // also checks the message text.
+    // also checks the message text. There is nothing better to match on (checked 2026-12-16): the
+    // server leaves event_id and param empty in this error even when the truncate carries an
+    // event_id (it does echo it for response_cancel_not_active), and the OpenAI SDK, up to 2.15.0,
+    // has no constants for any Realtime error codes.
     private const string ErrCodeInvalidValue = "invalid_value";
     private const string ErrMessageAudioContentAlreadyShorter = "already shorter";
 

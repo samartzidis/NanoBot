@@ -341,13 +341,13 @@ With the service running, open the web page at `http://<board name>` (e.g. `http
 
 Each release on the [GitHub releases page](https://github.com/samartzidis/NanoBot/releases) has a bundle named `NanoBot-<version>-<framework>-linux-arm64.tar.gz` (for example `NanoBot-1.2.0-net10.0-linux-arm64.tar.gz`); the first installation is described in *Step 4: Install NanoBot*.
 
-Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. NanoBot then downloads the bundle (its eyes cycle through the rainbow colours), checks its SHA-256 against GitHub's, says "Updating", and hands over to a small updater that runs as its own systemd unit (`nanobot-update`). The updater stops the service, builds the new version in `/opt/NanoBot.new` (a copy of `/opt/NanoBot` with the new files copied over it), swaps it in by renaming the folders (the old one becomes `/opt/NanoBot.prev`) and starts the service again. Files that are not part of the bundle, such as `appsettings.user.json`, `appsettings.local.yaml`, `memories.json` and the logs, are kept; `appsettings.yaml` is replaced, so put your own settings in the web page or `appsettings.local.yaml`.
+Once NanoBot runs as the `NanoBot` service, it can update itself: the *Software update* card at the top of the *System* page has a *Check for updates* button, which shows the latest release and its notes and, on the robot, offers to install it. While it installs, the eyes cycle through the rainbow colours and NanoBot says "Updating", then it restarts with the new version. Your settings, memories and logs are kept, and the previous version is kept in `/opt/NanoBot.prev`. `appsettings.yaml` is replaced by every update, so put your own settings in the web page or `appsettings.local.yaml`.
 
 Notes:
 
 - Updating needs about 300 MB of free disk space (the download, the unpacked files and the new copy).
 
-- The running folder is never changed in place, so a power cut during an update leaves either the old or the new version complete. Only if it hits the instant of the swap is `/opt/NanoBot` missing; then finish the swap over SSH with `sudo mv /opt/NanoBot.new /opt/NanoBot` (or put the old version back with `sudo mv /opt/NanoBot.prev /opt/NanoBot`) and reboot.
+- The new version is prepared in `/opt/NanoBot.new` and swapped in at the end, so a power cut during an update leaves either the old or the new version complete. Only if it hits the instant of the swap is `/opt/NanoBot` missing; then finish the swap over SSH with `sudo mv /opt/NanoBot.new /opt/NanoBot` (or put the old version back with `sudo mv /opt/NanoBot.prev /opt/NanoBot`) and reboot.
 
 - An update is offered only if the .NET runtime it was built for is installed (`net10.0` needs the .NET 10 ASP.NET Core runtime). A release for a newer .NET version shows what to install first.
 

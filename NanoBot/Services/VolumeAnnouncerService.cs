@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using NanoBot.Events;
-using NanoBot.Util;
 
 namespace NanoBot.Services;
 

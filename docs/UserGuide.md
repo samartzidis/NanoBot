@@ -27,7 +27,7 @@ The first time NanoBot starts, it does not know your WiFi network yet. It then s
 
    <img src="user-guide/wifi-connecting.png" alt="Connecting page" width="320"/>
 
-NanoBot remembers the network. Next time it starts, it connects by itself and says *"I'm ready"*.
+NanoBot remembers the network. Next time it starts, it connects by itself and says *"I am ready"*.
 
 **If something goes wrong:**
 
@@ -37,6 +37,7 @@ NanoBot remembers the network. Next time it starts, it connects by itself and sa
 - **The PIN is no longer accepted:** after 5 wrong PINs, NanoBot makes up a new one and says it.
 - **Your network is not in the list:** move NanoBot closer to the router and restart it (unplug it and plug it back in). The Raspberry Pi Zero 2 W only sees 2.4 GHz networks, so if your router has a separate 5 GHz network, choose the 2.4 GHz one. Hidden networks are not supported.
 - **The setup page does not open on its own:** go to `http://10.42.0.1/wifi` in the browser. Phones with *Private DNS* turned on often need this.
+- **NanoBot joined the wrong network, or you want to start over:** hold the button on its head for 5 seconds, then let go (see *Moving NanoBot to another network*).
 
 ## 2\. Open NanoBot's web page
 
@@ -82,7 +83,7 @@ An *agent* is a personality NanoBot answers as: its name, the word that wakes it
 
 You can leave the wake word sensitivity (*Threshold*, *Trigger Level*) and *Speech Speed* at their defaults.
 
-Finally, go to the **System** page and click **Restart NanoBot**, so that it starts listening for the new wake word. It says *"Restarting"*, and *"I'm ready"* when it is back.
+Finally, go to the **System** page and click **Restart NanoBot**, so that it starts listening for the new wake word. It says *"Restarting"*, and *"I am ready"* when it is back.
 
 ## 5\. Talk to NanoBot
 
@@ -98,7 +99,7 @@ What the eye colours mean:
 |Orange|It heard the wake word and is getting ready|
 |Green|Listening; flashing green while it speaks|
 |Blue|Using one of its plug-ins (for example searching the web)|
-|Magenta|No network: WiFi setup is waiting (see step 1)|
+|Magenta|No network: WiFi setup is waiting (see step 1); also once you have held the button for 5 seconds (see *Moving NanoBot to another network*)|
 |Rainbow|Installing a software update|
 |Red|Something went wrong; it usually recovers by itself|
 
@@ -123,7 +124,7 @@ These work with every agent, without a plug-in:
 - **Volume:** *"volume 5"*, *"louder"*, *"what is the volume?"*
 - **Eyes:** *"eyes blue"*, *"eyes rainbow"*, *"eyes off"*, *"eyes on"*. The colour goes back to white when NanoBot restarts.
 - **Ending a conversation:** *"bye"*, *"stop"* or *"OK, thanks"*.
-- **Turning NanoBot off:** *"turn off"*. It says *"Turning off"* and shuts down; unplug it and plug it back in to start it again.
+- **Turning NanoBot off:** *"turn off"*. It says *"Turning myself off"* and shuts down; unplug it and plug it back in to start it again.
 - **Pictures:** see *Showing NanoBot a picture* below.
 
 ### Memories
@@ -151,4 +152,6 @@ Good to know:
 
 ## Moving NanoBot to another network
 
-NanoBot checks its network only when it starts. If it starts somewhere that none of its known networks is in range, it starts WiFi setup again: follow step 1. Your settings and agents are kept.
+If NanoBot starts somewhere that none of its known networks is in range, it starts WiFi setup by itself: follow step 1. Your settings and agents are kept.
+
+To switch to another network while the old one is still in range (for example a new router), hold the button on NanoBot's head for 5 seconds. Its eyes turn **magenta** and it says *"Connection reset"*; nothing happens until you let go. Then NanoBot forgets every WiFi network it knew, leaves its network and says *"Please set up network"* and a new PIN: follow step 1 from there. Your settings and agents are kept. Holding the button also ends a conversation that is going on.

@@ -54,6 +54,14 @@ public interface IWifiProvisioningService : IHostedService
     Task<bool> HandleWakeWordAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Resets the network on request (the button held for 5 s): deletes every saved WiFi network, so the
+    /// current one drops, and starts setup mode. If setup is not finished, the hotspot times out like at
+    /// start-up and the wake word or button brings it back. Already in setup mode, it repeats the PIN.
+    /// Returns false when setup mode is not available or cannot start now.
+    /// </summary>
+    Task<bool> StartSetupOnRequestAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Completes once start-up has settled the network: true when the device had no network and the setup
     /// hotspot started (its announcement already spoken), false when it is online, setup mode is not
     /// available, or the hotspot could not start.
@@ -68,8 +76,9 @@ public interface IWifiProvisioningService : IHostedService
 /// driver cannot run a secured one (see <see cref="NmcliClient.StartHotspotAsync"/>), so it turns itself
 /// off after a few minutes without use; the wake word or button then starts it again while the device is
 /// still offline. Only start-up is watched: once the device has been online, connection drops are left
-/// to NetworkManager's own reconnects, so changing networks later takes a restart. Runs only on supported
-/// boards with NetworkManager.
+/// to NetworkManager's own reconnects. To change networks later, holding the button for 5 s forgets the
+/// saved networks and starts setup mode (<see cref="StartSetupOnRequestAsync"/>), and the watching starts
+/// again until the device is back online. Runs only on supported boards with NetworkManager.
 /// </summary>
 public class WifiProvisioningService : BackgroundService, IWifiProvisioningService
 {
@@ -101,6 +110,13 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
     // Guards the PIN check and the check-and-set of _isConnecting in TryStartConnect (web requests).
     private readonly object _connectStartLock = new();
+
+    // Set once the checks at start have passed and setup mode can be used.
+    private volatile bool _isArmed;
+
+    // Released when setup mode is started on request after the device was online, so the poll loop,
+    // which stops once online, watches again (idle timeout, back online).
+    private readonly SemaphoreSlim _watchAgain = new(0, 1);
 
     private string _device;
     private volatile string _pin;
@@ -185,6 +201,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
         _stoppingToken = stoppingToken;
         _setupSsid = SsidPrefix + _networkManager.GetMacSuffix(_device);
+        _isArmed = true;
         _logger.LogInformation($"WiFi setup mode is armed on {_device}: hotspot {_setupSsid} if there is no network within {_appConfigMonitor.CurrentValue.WifiSetupOfflineGraceSeconds} s.");
 
         // Clean up after a crash or restart that happened in setup mode or mid-connect.
@@ -201,29 +218,13 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
         try
         {
-            while (!stoppingToken.IsCancellationRequested)
+            while (await WatchUntilOnlineAsync(stoppingToken))
             {
-                // The first check is immediate, so start-up learns early that the device is online.
-                try
-                {
-                    if (await TickAsync(stoppingToken))
-                    {
-                        _logger.LogInformation("Network connection is up; WiFi setup mode stays off until NanoBot restarts.");
-                        break;
-                    }
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, $"WiFi setup check failed: {ex.Message}");
-                }
+                _logger.LogInformation("Network connection is up; WiFi setup mode stays off until the button is held for 5 seconds or NanoBot restarts.");
 
                 try
                 {
-                    await Task.Delay(PollInterval, stoppingToken);
+                    await _watchAgain.WaitAsync(stoppingToken);
                 }
                 catch (OperationCanceledException)
                 {
@@ -247,6 +248,39 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
                 }
             }
         }
+    }
+
+    // Checks now, then every poll interval. Returns true once the device is online, false when NanoBot stops.
+    private async Task<bool> WatchUntilOnlineAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            // The first check is immediate, so start-up learns early that the device is online.
+            try
+            {
+                if (await TickAsync(stoppingToken))
+                    return true;
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return false;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"WiFi setup check failed: {ex.Message}");
+            }
+
+            try
+            {
+                await Task.Delay(PollInterval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+        }
+
+        return false;
     }
 
     private async Task WaitForNetworkManagerStartupAsync(CancellationToken cancellationToken)
@@ -301,6 +335,7 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
             // With the hotspot down, NetworkManager retries the saved networks by itself.
             if (await _networkManager.IsOnlineAsync(cancellationToken))
             {
+                _isSetupTimedOut = false;
                 _startupCheck.TrySetResult(false);
                 return true;
             }
@@ -357,6 +392,60 @@ public class WifiProvisioningService : BackgroundService, IWifiProvisioningServi
 
         await AnnounceSetupAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<bool> StartSetupOnRequestAsync(CancellationToken cancellationToken)
+    {
+        if (!_isArmed)
+        {
+            _logger.LogWarning("WiFi setup was requested, but WiFi setup mode is not available here (see the start-up log).");
+            return false;
+        }
+
+        using (await _lock.LockAsync())
+        {
+            if (_isConnecting)
+            {
+                _logger.LogInformation("WiFi setup was requested while joining a network; ignored.");
+                return false;
+            }
+
+            await ForgetSavedNetworksAsync(cancellationToken);
+
+            if (_isSetupMode)
+            {
+                NotePortalActivity();
+            }
+            else
+            {
+                _logger.LogInformation($"WiFi setup requested with the button; starting the setup hotspot {_setupSsid}.");
+                if (!await EnterSetupModeAsync(cancellationToken))
+                    return false;
+
+                if (_watchAgain.CurrentCount == 0)
+                    _watchAgain.Release();
+            }
+        }
+
+        await AnnounceSetupAsync(cancellationToken, introIpa: IpaPhrases.PleaseSetUpNetwork);
+
+        // Requested before the start-up check finished: the PIN was spoken, so no "I'm ready".
+        _startupCheck.TrySetResult(true);
+        return true;
+    }
+
+    // A failure only leaves networks behind, so setup mode still starts.
+    private async Task ForgetSavedNetworksAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var deleted = await _networkManager.DeleteSavedWifiNetworksAsync(cancellationToken);
+            _logger.LogInformation($"WiFi setup requested with the button: deleted {deleted} saved WiFi network(s).");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, $"Could not delete the saved WiFi networks: {ex.Message}");
+        }
     }
 
     // Returns true when the hotspot is up.

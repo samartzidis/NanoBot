@@ -6,7 +6,7 @@ For people who have a built NanoBot with its software installed but are not tech
 
 Every statement must match the code. Check against it before writing, in particular:
 
-- Spoken phrases: `NanoBot/Util/IpaPhrases.cs` (the comment beside each constant is the text).
+- Spoken phrases: `NanoBot/IpaPhrases.cs` (the comment beside each constant is the text).
 - WiFi setup behaviour (PIN, 5-minute idle timeout, 5 wrong PINs): `NanoBot/Services/WifiProvisioningService.cs`.
 - Setting labels: the `[DisplayName]` attributes in `NanoBot/Configuration/AppConfig.cs` and `AgentConfig.cs`. What the System page shows: `ui/src/appUiSchema.ts`.
 - Wake words: the `models` folder of a built NanoBot (the schema dump below lists them too).

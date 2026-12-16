@@ -24,9 +24,8 @@ agentProperties["SpeechSynthesisVoiceName"]!["enum"] = JArray.FromObject(List("O
 appProperties["OpenAiModel"]!["enum"] = JArray.FromObject(List("OpenAiModels"));
 appProperties["PowerOpenAiModel"]!["enum"] = JArray.FromObject(List("PowerOpenAiModels"));
 
-// As NanoBot does at start-up: extract the wake word models next to the program (NanoBot's own, and the
-// library's, which the wake word engine extracts when it starts), then list them
-nanoBot.ExtractModels();
+// Extract the wake word library's models next to the program, as the wake word engine does when
+// NanoBot starts, then list them
 typeof(WakeWordUtil).Assembly.ExtractModels();
 var wakeWords = WakeWordUtil.GetModels();
 if (wakeWords == null || !wakeWords.Any())

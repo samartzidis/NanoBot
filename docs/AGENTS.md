@@ -9,7 +9,7 @@ Every statement must match the code. Check against it before writing, in particu
 - Spoken phrases: `NanoBot/IpaPhrases.cs` (the comment beside each constant is the text).
 - WiFi setup behaviour (PIN, 5-minute idle timeout, 5 wrong PINs): `NanoBot/Services/WifiProvisioningService.cs`.
 - Setting labels: the `[DisplayName]` attributes in `NanoBot/Configuration/AppConfig.cs` and `AgentConfig.cs`. What the System page shows: `ui/src/appUiSchema.ts`.
-- Wake words: the `models` folder of a built NanoBot (the schema dump below lists them too).
+- Wake words: the models in the NanoWakeWord package, as listed by the schema dump below (run it from an empty output folder: a build folder's `models` can hold leftovers from older versions).
 - Eye colours: `GpioDeviceService` and the README's *Eye Colours Legend*.
 - What the plug-ins do and when NanoBot asks first: the instructions each plug-in adds in `NanoBot/Util/RealtimeAgentFactory.cs`, and the `[Description]` of each tool in `NanoBot/Plugins/`.
 - Pictures: how many are kept (`UploadedImageStore`) and when they are forgotten (`SystemService`: `IsRealtimeAgentSessionExpired`, `MaxRealtimeAgentAge`, `DisposeRealtimeAgent`, `ResetSession`).
